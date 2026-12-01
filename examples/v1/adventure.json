@@ -1,0 +1,20 @@
+{
+  "format": "nexus-adventure",
+  "format_version": 1,
+  "adventure": {
+    "title": "Kite Station Reference Adventure",
+    "mode": "adventure",
+    "head_id": "opening"
+  },
+  "messages": [
+    {
+      "id": "opening",
+      "parent_id": null,
+      "role": "ai",
+      "action_type": "opening",
+      "content": "The vane turns in the wind. 🪁\n\n<status>\nKites repaired: 1/3\nForecast: unknown\n</status>",
+      "seq": 0
+    }
+  ],
+  "images": []
+}

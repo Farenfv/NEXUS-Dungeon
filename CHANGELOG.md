@@ -1,0 +1,15 @@
+# NEXUS Dungeon — first Windows public beta
+
+**v1.1.3-beta.1** · Windows build **1.1.3.5** · Free to use; no NEXUS account required for local play.
+
+- A Windows launcher with Recommended Setup, hardware guidance, independent optional downloads, and reuse of compatible local Ollama installations.
+- Five workspaces: Standard Adventure, Character Roleplay, RPG Adventure, Story Co-writing and World Simulation.
+- Branching stories, exact passage bookmarks, optional local semantic recall, and Ask Narrator without advancing the story.
+- Optional CPU voice and local ComfyUI illustrations. Import supported scenarios and cards, and export adventures for backup or transfer.
+
+## Known limitations
+
+- RPG Adventure and World Simulation mechanics are **experimental**. Not every imported rule, stat or script runs, and the World workspace does not advance in the background. Unsupported scripts are not executed on import.
+- Narrative quality, input speed, context fit and first-run time depend on the model and PC. This beta does not promise that all listed GPU tiers or AMD devices deliver the same experience.
+- Illustrations need a separate setup. GPU rendering and image quality can vary; consider them optional and experimental. Automatic AI Dungeon browsing is paused; file import and saved links remain available.
+- Setup is unsigned. Download and verify it from the official release instead of using a mirror. [Install guide](docs/INSTALL-WINDOWS.md) · [Privacy](docs/PRIVACY.md) · [Feedback](BETA-FEEDBACK.md)

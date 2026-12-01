@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible problem using non-private examples.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Remove private story text, logs, paths, addresses and credentials.
+        For security concerns, use the repository's SECURITY.md instead of this form.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Installation or upgrade
+        - Model detection
+        - Hardware compatibility
+        - Download or offline setup
+        - UI or accessibility
+        - Narration
+        - Memory or continuity
+        - Scenario or archive import
+        - Illustration
+        - Voice
+        - Performance
+        - Local integration
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NEXUS version and Windows version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use an original or synthetic scenario. What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Relevant setup details
+      description: Include only relevant provider/version, model, approximate RAM/VRAM, experience, display scale or cold/warm timing. No raw logs or identifying details.
+  - type: checkboxes
+    id: review
+    attributes:
+      label: Review before posting
+      options:
+        - label: I searched for duplicates and removed private information.
+          required: true

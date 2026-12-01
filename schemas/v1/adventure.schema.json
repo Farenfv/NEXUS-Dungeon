@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "SPDX-License-Identifier: MIT. See LICENSES/MIT.txt.",
+  "type": "object",
+  "title": "NEXUS adventure v1 envelope and branch subset",
+  "required": [
+    "format",
+    "format_version",
+    "adventure"
+  ],
+  "properties": {
+    "format": {
+      "const": "nexus-adventure"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "adventure": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "mode": {
+          "enum": [
+            "adventure",
+            "story",
+            "roleplay",
+            "world"
+          ]
+        },
+        "head_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        }
+      }
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "role": {
+            "enum": [
+              "ai",
+              "user"
+            ]
+          },
+          "action_type": {
+            "enum": [
+              "do",
+              "say",
+              "story",
+              "continue",
+              "opening"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "canon": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "maxItems": 250000
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f-]{36}$"
+          },
+          "kind": {
+            "enum": [
+              "scene",
+              "portrait",
+              "custom"
+            ]
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^images/[0-9A-Fa-f-]{36}\\.png$"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "world_entries": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "summaries": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "state_snapshots": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

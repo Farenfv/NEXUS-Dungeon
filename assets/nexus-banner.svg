@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="124" viewBox="0 0 960 124" role="img" aria-label="NEXUS Dungeon">
+<rect width="960" height="124" rx="16" fill="#111018"/><rect x="1" y="1" width="958" height="122" rx="15" fill="none" stroke="#30264b"/>
+<g transform="translate(34 32)"><rect width="60" height="60" rx="15" fill="#1c1530" stroke="#9675ff"/><circle cx="30" cy="30" r="16" stroke="#ad98ff" fill="none" stroke-width="1.6"/><path d="m34 22-3 9-9 3 3-9z" fill="none" stroke="#ad98ff" stroke-width="1.4"/></g>
+<text x="117" y="57" font-family="Segoe UI,system-ui,sans-serif" font-weight="700" letter-spacing="7" fill="#f0ecff" font-size="24">NEXUS</text><text x="118" y="81" font-family="Segoe UI,system-ui,sans-serif" fill="#b8a6e8" font-size="15" letter-spacing="2">DUNGEON</text>
+<path d="M615 82h308M615 62h308M615 42h308" stroke="#29213c"/><path d="M839 31l31 31-31 31-31-31z" fill="#151020" stroke="#4a377b"/><circle cx="839" cy="62" r="4" fill="#9675ff"/>
+</svg>

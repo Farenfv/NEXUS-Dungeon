@@ -1,0 +1,9 @@
+{
+  "format": "nexus-aid-package",
+  "version": 1,
+  "title": "Kite Station",
+  "creator": "NEXUS Dungeon contributors",
+  "license": "MIT",
+  "external_use": true,
+  "permission_note": "Original synthetic example. See LICENSES/MIT.txt."
+}

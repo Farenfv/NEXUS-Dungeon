@@ -1,0 +1,10 @@
+{
+  "title": "Kite Station",
+  "description": "A weather station on a quiet hill.",
+  "prompt": "At dawn, ${character.name} finds a folded kite beside the weather vane.",
+  "memory": "The weather station opens at dawn.",
+  "authorsNote": "Keep the opening calm and curious.",
+  "tags": [
+    "exploration"
+  ]
+}

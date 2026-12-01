@@ -1,0 +1,24 @@
+name: Feature request
+description: Describe a task that NEXUS Dungeon could support better.
+body:
+  - type: markdown
+    attributes:
+      value: This request is public. Use synthetic examples and keep private material out.
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to do?
+      description: Describe the reader, setup, authoring or integration workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds or trade-offs
+      description: What have you tried? Does this need to work offline?
