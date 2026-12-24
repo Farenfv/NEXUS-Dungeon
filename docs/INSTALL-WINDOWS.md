@@ -1,6 +1,6 @@
 # Install on Windows
 
-1. Download **NEXUS-Dungeon-Setup.exe** and its `.sha256` file from the [official GitHub release](https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.4).
+1. Download **NEXUS-Dungeon-Setup.exe** and its `.sha256` file from the [official GitHub release](https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.5).
 2. Check the checksum before running Setup. In PowerShell, `Get-FileHash .\NEXUS-Dungeon-Setup.exe -Algorithm SHA256` should match the first value in the `.sha256` file. This check is optional for ordinary setup, but useful if Windows warns or a download was interrupted. The installer is unsigned; a checksum checks the download, not the publisher. Do not disable SmartScreen or antivirus, and don't run an unofficial copy.
 3. Run **Setup** and select **Set up AI** on the last screen. To come back later, open the launcher and select **Install Recommended Setup**. If the computer lacks Microsoft's WebView2 Runtime, its setup may require internet access. No separate Python installation or command line is needed.
 4. On a fresh setup, keep the recommended narrator or choose another compatible model from the list. Check the starting story context, download size and free space, then select **Install & optimize**. If you already have an Ollama library, the launcher prioritizes reuse. Open **Models** to manage it. Leave optional illustrations, voice, and semantic memory unselected if you want the smallest setup.
@@ -31,7 +31,7 @@ Open **Models** to choose the correct local Ollama server or managed library. If
 
 In **Models**, enable **Check GitHub daily for narrator suggestions**. This optional setting checks immediately, then when you open Models after 24 hours. With it enabled, **Refresh** checks again on demand. When offline, NEXUS uses the last valid list or its bundled choices.
 
-The [NEXUS catalog](../narrators-v1.json) contains reviewed additions. New releases from model publishers appear after project review. The launcher filters suggestions on your PC using memory, GPU, storage and profile information. A list update never installs model weights or changes the selected narrator. First-run Setup uses models verified against hashes bundled with the installer.
+The [NEXUS catalog](../narrators-v2.json) contains reviewed additions. New releases from model publishers appear after project review. The launcher filters suggestions on your PC using memory, GPU, storage and profile information. A list update never installs model weights or changes the selected narrator. First-run Setup uses models verified against hashes bundled with the installer. New Hugging Face repositories need installer support. Upgrade to beta 5 for RPBizkit v2 and Kerberos.
 
 ## Upgrade, move, or uninstall
 

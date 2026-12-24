@@ -4,7 +4,7 @@
 
 A free, local-first AI storytelling and character roleplay app for Windows.
 
-**[Download for Windows](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.4/NEXUS-Dungeon-Setup.exe)** · [SHA-256](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.4/NEXUS-Dungeon-Setup.exe.sha256) · [Release notes](CHANGELOG.md)
+**[Download for Windows](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.5/NEXUS-Dungeon-Setup.exe)** · [SHA-256](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.5/NEXUS-Dungeon-Setup.exe.sha256) · [Release notes](CHANGELOG.md)
 
 ![NEXUS Dungeon wordmark in violet on charcoal](assets/nexus-banner.svg)
 

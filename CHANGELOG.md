@@ -1,5 +1,9 @@
 # NEXUS Dungeon for Windows
 
+## v1.1.3-beta.5
+
+Windows build **1.1.3.9** adds RPBizkit v2 and Kerberos to **Models** and first-run setup on compatible 16 GB GPUs. Both support **Install & optimize**. RPBizkit v2 is the first suggestion on eligible PCs. All earlier choices remain available on compatible hardware. Existing adventures and selected narrators are unchanged. [Model comparison](docs/HARDWARE.md#choosing-a-26b-narrator)
+
 ## v1.1.3-beta.4
 
 Windows build **1.1.3.8** adds Epigon Delphinus Gamma 12B, Qwen3.5 9B and 4B, and Qwen3 4B Heretic to compatible PCs.
