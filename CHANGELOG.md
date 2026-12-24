@@ -1,5 +1,13 @@
 # NEXUS Dungeon for Windows
 
+## v1.1.3-beta.4
+
+Windows build **1.1.3.8** adds Epigon Delphinus Gamma 12B, Qwen3.5 9B and 4B, and Qwen3 4B Heretic to compatible PCs.
+
+- Choose **Install & optimize** to download a narrator and set its starting context for new adventures.
+- Enable optional daily narrator checks in **Models**. The launcher keeps a local copy for offline use. It only downloads model weights when you confirm.
+- Updated the estimated download size for Orion 26B.
+
 ## v1.1.3-beta.3
 
 Windows build **1.1.3.7** fixes missing download buttons in **Models** when Ollama is stopped and a local library is already present.
