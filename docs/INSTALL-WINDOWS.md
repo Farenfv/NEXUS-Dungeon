@@ -1,6 +1,6 @@
 # Install on Windows
 
-1. Download **NEXUS-Dungeon-Setup.exe** and its `.sha256` file from the [official GitHub release](https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.2).
+1. Download **NEXUS-Dungeon-Setup.exe** and its `.sha256` file from the [official GitHub release](https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.3).
 2. Check the checksum before running Setup. In PowerShell, `Get-FileHash .\NEXUS-Dungeon-Setup.exe -Algorithm SHA256` should match the first value in the `.sha256` file. This check is optional for ordinary setup, but useful if Windows warns or a download was interrupted. The installer is unsigned; a checksum checks the download, not the publisher. Do not disable SmartScreen or antivirus, and don't run an unofficial copy.
 3. Run **Setup** and select **Set up AI** on the last screen. To come back later, open the launcher and select **Install Recommended Setup**. If the computer lacks Microsoft's WebView2 Runtime, its setup may require internet access. No separate Python installation or command line is needed.
 4. On a fresh setup, keep the recommended narrator or choose another compatible model from the list. Check the starting story context, download size and free space, then select **Install & optimize**. If you already have an Ollama library, the launcher prioritizes reuse. Open **Models** to manage it. Leave optional illustrations, voice, and semantic memory unselected if you want the smallest setup.
@@ -20,6 +20,10 @@
 **Automatic** can pick any of these paths. A physical cross-vendor or cross-tier performance matrix has not been verified for this beta. See [hardware and downloads](HARDWARE.md).
 
 ## Already have models?
+
+With the reader closed, open **Models** and choose **Download & optimize** under an available narrator. Check the download size and starting context, then confirm. NEXUS starts local Ollama if needed and can install it if missing. The selected narrator becomes the default for new adventures on the next Play. Existing adventures keep their settings. Choose **Download only** to keep your current default.
+
+If you selected a specific server address, start that server and refresh the list. Automatic and folder sources can offer downloads while Ollama is stopped.
 
 Open **Models** to choose the correct local Ollama server or managed library. If a server is stopped, complete files detected locally are not offered as another download. Manual/offline options are in **Models** and **Components**. Use **Models → Set up ComfyUI…** to reuse a compatible portable folder or review what needs downloading. Illustrations are not required for narration.
 

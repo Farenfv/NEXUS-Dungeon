@@ -1,5 +1,12 @@
 # NEXUS Dungeon for Windows
 
+## v1.1.3-beta.3
+
+Windows build **1.1.3.7** fixes missing download buttons in **Models** when Ollama is stopped and a local library is already present.
+
+- **Download & optimize** starts or installs Ollama as needed and selects the downloaded narrator for new adventures.
+- The starting context follows the chosen narrator across launches, even with multiple models installed.
+
 ## v1.1.3-beta.2
 
 Windows build **1.1.3.6** adds **Set up AI** to the last screen of the installer. The launcher checks your PC and opens the setup review automatically.
