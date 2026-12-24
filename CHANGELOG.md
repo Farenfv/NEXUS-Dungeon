@@ -1,5 +1,13 @@
 # NEXUS Dungeon for Windows
 
+## v1.1.3-beta.6
+
+Windows build **1.1.3.10** updates the Models tab and narrator selection.
+
+- Adventures with a missing narrator can use an already loaded local model or another installed narrator. Saved model choices stay intact.
+- Choose a smaller or larger context during setup or from **Models → Context**. The suggested size remains visible. Changes apply to new adventures on the next Play with that default narrator.
+- **Uninstall** is available for installed narrators, including the default. The launcher asks before removing a model from the shared Ollama library.
+
 ## v1.1.3-beta.5
 
 Windows build **1.1.3.9** adds RPBizkit v2 and Kerberos to **Models** and first-run setup on compatible 16 GB GPUs. Both support **Install & optimize**. RPBizkit v2 is the first suggestion on eligible PCs. All earlier choices remain available on compatible hardware. Existing adventures and selected narrators are unchanged. [Model comparison](docs/HARDWARE.md#choosing-a-26b-narrator)
