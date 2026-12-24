@@ -1,4 +1,13 @@
-# NEXUS Dungeon — first Windows public beta
+# NEXUS Dungeon for Windows
+
+## v1.1.3-beta.2
+
+Windows build **1.1.3.6** adds **Set up AI** to the last screen of the installer. The launcher checks your PC and opens the setup review automatically.
+
+- On a fresh setup, choose a compatible narrator and see the estimated download size and starting context for new stories.
+- Select **Install & optimize** to run all selected steps together. Illustrations remain optional. Existing adventures keep their settings.
+
+## First Windows public beta
 
 **v1.1.3-beta.1** · Windows build **1.1.3.5** · Free to use; no NEXUS account required for local play.
 
