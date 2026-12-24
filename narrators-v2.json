@@ -1,0 +1,59 @@
+{
+  "revision": 2,
+  "models": [
+    {
+      "model": "hf.co/RicardoEstep/RPBizkit-Gemma4-v2-26B-A4B-GGUF:Q4_K_M",
+      "label": "RPBizkit v2 26B — fiction and character roleplay",
+      "bytes": 17602428936,
+      "context": 32768,
+      "ram": 30,
+      "vram": 16,
+      "available": 8
+    },
+    {
+      "model": "hf.co/mradermacher/Kerberos-26B-A4B-GGUF:Q4_K_M",
+      "label": "Kerberos 26B — suspense and dark fantasy",
+      "bytes": 17211256346,
+      "context": 32768,
+      "ram": 30,
+      "vram": 16,
+      "available": 8
+    },
+    {
+      "model": "hf.co/Provider/Gemma-4-12B-Uncensored-Epigon-Delphinus-Gamma-RPG-GameMaster-GGUF:Q4_K_M",
+      "label": "Epigon Delphinus Gamma 12B — roleplay and game mastering",
+      "bytes": 7381396062,
+      "context": 16384,
+      "ram": 16,
+      "vram": 12,
+      "available": 6
+    },
+    {
+      "model": "qwen3.5:9b",
+      "label": "Qwen3.5 9B — longer scenes and dialogue",
+      "bytes": 6550825550,
+      "context": 16384,
+      "ram": 16,
+      "vram": 12,
+      "available": 6
+    },
+    {
+      "model": "qwen3.5:4b",
+      "label": "Qwen3.5 4B — compact narrator",
+      "bytes": 3324173934,
+      "context": 16384,
+      "ram": 12,
+      "vram": 8,
+      "available": 4
+    },
+    {
+      "model": "hf.co/bartowski/p-e-w_Qwen3-4B-Instruct-2507-heretic-GGUF:Q4_K_M",
+      "label": "Qwen3 4B Heretic — CPU-friendly dialogue",
+      "bytes": 2497281580,
+      "context": 8192,
+      "ram": 12,
+      "vram": 0,
+      "available": 6
+    }
+  ]
+}
