@@ -22,7 +22,7 @@ Model files, context/KV memory, and software overhead all affect fit. A machine 
 
 ## Choosing a 26B narrator
 
-RPBizkit v2 and Kerberos start at 32,768 tokens. Allow for GPU and system memory sharing. Both require a detected 16 GB GPU tier, about 32 GB system RAM and at least 8 GiB available RAM for a suggestion. Existing MeroMero and Orion choices retain their 122,880-token starting windows.
+The Windows launcher defaults to 122,880 tokens unless you have already picked a size in **Models → Context**. Allow for GPU and system memory sharing. Both require a detected 16 GB GPU tier, about 32 GB system RAM and at least 8 GiB available RAM for a suggestion. The RPBizkit v2 Q4_K_M tuning in this hotfix targets the desktop RTX 5080.
 
 We used [Caliper Bench](https://caliperbench.com/) to compare creative writing and standard 50-turn roleplay. These are model-level results, not measurements of the exact Q4_K_M files in NEXUS.
 

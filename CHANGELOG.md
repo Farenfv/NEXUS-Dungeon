@@ -1,5 +1,17 @@
 # NEXUS Dungeon for Windows
 
+## v1.1.3-beta.7
+
+Windows build **1.1.3.11** improves long-story narration and memory.
+
+- NEXUS gives recent events more weight when older tracking information conflicts with the latest passage. Pinned character notes stay in the prompt as tracked memories accumulate.
+- Long prompts reuse cached story text more consistently. The reader shows elapsed time while preparing a reply. First reads can still take several minutes.
+- RPBizkit v2 Q4_K_M uses tuned CPU and GPU settings on the desktop RTX 5080.
+- **Models → Context** controls the memory window for each narrator across adventures. The default is **120K (122,880 tokens)**. You can choose a smaller or larger size. Existing manual selections are preserved.
+- The reader reuses unchanged passages and keeps streaming while it refreshes the story.
+
+Close NEXUS before upgrading. Run the Windows installer over your existing installation. The installer is unsigned. Compare its SHA-256 with the attached checksum before running it.
+
 ## v1.1.3-beta.6
 
 Windows build **1.1.3.10** updates the Models tab and narrator selection.

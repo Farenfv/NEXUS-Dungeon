@@ -1,6 +1,6 @@
 # Install on Windows
 
-1. Download **NEXUS-Dungeon-Setup.exe** and its `.sha256` file from the [official GitHub release](https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.6).
+1. Download **NEXUS-Dungeon-Setup.exe** and its `.sha256` file from the [official GitHub release](https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.7).
 2. Check the checksum before running Setup. In PowerShell, `Get-FileHash .\NEXUS-Dungeon-Setup.exe -Algorithm SHA256` should match the first value in the `.sha256` file. This check is optional for ordinary setup, but useful if Windows warns or a download was interrupted. The installer is unsigned; a checksum checks the download, not the publisher. Do not disable SmartScreen or antivirus, and don't run an unofficial copy.
 3. Run **Setup** and select **Set up AI** on the last screen. To come back later, open the launcher and select **Install Recommended Setup**. If the computer lacks Microsoft's WebView2 Runtime, its setup may require internet access. No separate Python installation or command line is needed.
 4. On a fresh setup, keep the recommended narrator or choose another compatible model from the list. Check the starting story context, download size and free space, then select **Install & optimize**. If you already have an Ollama library, the launcher prioritizes reuse. Open **Models** to manage it. Leave optional illustrations, voice, and semantic memory unselected if you want the smallest setup.
@@ -21,9 +21,9 @@
 
 ## Already have models?
 
-With the reader closed, open **Models** and choose **Install & optimize** under an available narrator. Check the download size and starting context, then confirm. NEXUS starts local Ollama if needed and can install it if missing. The selected narrator becomes the default for new adventures on the next Play. Existing adventures keep their settings. Choose **Download only** to keep your current default.
+With the reader closed, open **Models** and choose **Install & optimize** under an available narrator. Check the download size and starting context, then confirm. NEXUS starts local Ollama if needed and can install it if missing. The selected narrator becomes the default for new adventures on the next Play. Existing adventures keep their narrator selections. Choose **Download only** to keep your current default.
 
-Under **Models**, select **Context** beside an installed narrator or choose a token count during installation. The suggested size is a starting point. Larger windows can slow replies or exceed memory or model limits. Your selection applies to new adventures on the next Play with that default narrator. Existing adventures keep their own memory window.
+Under **Models**, select **Context** beside an installed narrator or choose a token count during installation. The default is **120K (122,880 tokens)**. On the next Play, every adventure using that narrator shares the selected window. For a lighter workload, try **64K (65,536 tokens)** or a smaller window. Larger windows can slow replies or exceed available memory or model limits. Changing the window leaves the saved story text intact.
 
 Use **Uninstall** to remove one narrator from the selected local Ollama library. Other apps sharing that library also lose access. NEXUS asks for confirmation and keeps your adventures. If a saved narrator is missing, NEXUS looks for a loaded local narrator, then the installed default, then another available narrator. Reinstalling the original restores the saved choice.
 
