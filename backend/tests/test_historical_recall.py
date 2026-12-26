@@ -5,7 +5,7 @@ import pytest
 
 from app import memory, settings
 from app.models import Adventure
-from tests.test_recall_hardening import add_messages, database_case
+from tests.test_recall_hardening import add_messages, database_case, needs_semantic_model
 
 
 @pytest.fixture(autouse=True)
@@ -144,6 +144,7 @@ def test_pronoun_followup_uses_prior_player_topic_across_short_branch():
     asyncio.run(database_case(case))
 
 
+@needs_semantic_model
 def test_hybrid_top_hit_prefers_event_paraphrase_to_name_only(tmp_path):
     from app import recall, semantic_recall
 

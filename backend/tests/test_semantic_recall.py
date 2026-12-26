@@ -5,7 +5,7 @@ import importlib.util
 import time
 import pytest
 
-from tests.test_recall_hardening import add_messages, database_case
+from tests.test_recall_hardening import NO_MODEL_STATUS, add_messages, database_case, needs_semantic_model
 
 
 def semantic_api():
@@ -13,6 +13,7 @@ def semantic_api():
     return importlib.import_module("app.semantic_recall")
 
 
+@needs_semantic_model
 def test_real_cpu_nonoverlap_paraphrase_retrieval(tmp_path):
     async def case(session):
         api = semantic_api()
@@ -44,6 +45,7 @@ def test_real_cpu_nonoverlap_paraphrase_retrieval(tmp_path):
     asyncio.run(database_case(case))
 
 
+@needs_semantic_model
 def test_memory_facade_adds_real_semantics_retains_aliases_and_never_rewrites_canon(tmp_path, monkeypatch):
     from copy import deepcopy
     from app import memory
@@ -88,14 +90,14 @@ def test_missing_model_is_honest_offline_lexical_fallback(tmp_path, monkeypatch)
         hits = await api.hybrid_recall_with_evidence(session, "adventure", ["Vaelrith key"],
             {"source": 0}, 2, engine=engine, diagnostics=diagnostics)
         assert [h.source_message_id for h in hits] == ["source"]
-        assert diagnostics["status"] == "model_missing"
+        assert diagnostics["status"] == NO_MODEL_STATUS
         assert diagnostics["recall_mode"] == "lexical_alias_concept"
         assert hits[0].as_dict()["retrieval_mode"] == "lexical_alias_concept"
         assert not (tmp_path / "vectors").exists()
     asyncio.run(database_case(case))
 
 
-@pytest.mark.parametrize("missing", [False, True])
+@pytest.mark.parametrize("missing", [pytest.param(False, marks=needs_semantic_model), True])
 def test_context_report_uses_real_recall_and_discloses_model_state(tmp_path, monkeypatch, missing):
     from app import memory, settings
     from app.models import Adventure
@@ -118,7 +120,7 @@ def test_context_report_uses_real_recall_and_discloses_model_state(tmp_path, mon
         assert any("Semantic recall diagnostic:" in warning for warning in report.warnings)
         if missing:
             assert report.recall_mode == "lexical_alias_concept"
-            assert any("model_missing" in warning for warning in report.warnings)
+            assert any(NO_MODEL_STATUS in warning for warning in report.warnings)
         else:
             assert report.recall_mode == "lexical_alias_concept+semantic_cpu_onnx"
             assert any(e["source_message_id"] == "escape" and e.get("semantic_score", 0) > 0.25
@@ -132,6 +134,7 @@ def test_context_report_uses_real_recall_and_discloses_model_state(tmp_path, mon
     ("La médica vendó cuidadosamente la herida del soldado.", "Who treated the injured warrior?"),
     ("پزشک زخم سرباز را با پارچه بست.", "Who bandaged the wounded soldier?"),
 ])
+@needs_semantic_model
 def test_real_multilingual_unicode_semantics(tmp_path, passage, query):
     async def case(session):
         api = semantic_api()
@@ -143,6 +146,7 @@ def test_real_multilingual_unicode_semantics(tmp_path, passage, query):
     asyncio.run(database_case(case))
 
 
+@needs_semantic_model
 def test_model_revision_change_and_corrupt_vector_rebuild(tmp_path, monkeypatch):
     api = semantic_api()
     import sqlite3
@@ -173,6 +177,7 @@ def _story_filler(n, seed=7):
     return [f"{rng.choice(who)} {rng.choice(did)} {rng.choice(what)} {rng.choice(where)}." for _ in range(n)]
 
 
+@needs_semantic_model
 def test_recall_scopes_full_long_history_not_a_recent_window(tmp_path, monkeypatch):
     """Long-term memory must search old history: all eligible rows (bounded) are candidates."""
     async def case(session):
@@ -227,6 +232,7 @@ def test_scope_bound_is_explicit_and_disclosed(tmp_path, monkeypatch):
     asyncio.run(database_case(case))
 
 
+@needs_semantic_model
 def test_warm_adventure_backfills_on_cpu_without_blocking_and_is_scoped(tmp_path):
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
     from app.models import Adventure, Base, Message
@@ -311,6 +317,7 @@ runpy.run_module("app.semantic_recall", run_name="__main__")
     assert not (tmp_path / "must-not-exist.db").exists()
 
 
+@needs_semantic_model
 def test_rebuildable_vectors_reused_unicode_normalized_and_edit_invalidated(tmp_path):
     api = semantic_api()
     engine = api.SemanticEngine(cache_dir=tmp_path)
@@ -333,6 +340,7 @@ def test_rebuildable_vectors_reused_unicode_normalized_and_edit_invalidated(tmp_
     assert b"hidden tunnel" not in (tmp_path / "vectors.sqlite3").read_bytes()
 
 
+@needs_semantic_model
 def test_cold_cache_embedding_is_wall_time_bounded_and_storage_is_pruned(tmp_path, monkeypatch):
     api = semantic_api()
     engine = api.SemanticEngine(cache_dir=tmp_path)
@@ -360,6 +368,7 @@ def test_cold_cache_embedding_is_wall_time_bounded_and_storage_is_pruned(tmp_pat
         assert db.execute("SELECT count(*) FROM vectors").fetchone()[0] <= 8
 
 
+@needs_semantic_model
 def test_scope_branch_deleted_and_foreign_before_ranking(tmp_path):
     async def case(session):
         api = semantic_api()

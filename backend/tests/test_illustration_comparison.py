@@ -10,12 +10,11 @@ import unittest
 import zlib
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'compare_illustrations.py'
-SCRATCH = Path.home() / 'AppData/Local/hermes/cache/scratch'
 
 
 class ComparisonTests(unittest.TestCase):
     def test_offline_cli_is_deterministic_and_grouped(self):
-        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             a, b = tmp / 'a', tmp / 'b'
             for dest in (a, b):
@@ -66,7 +65,7 @@ runpy.run_path(sys.argv.pop(1), run_name='__main__')
 
     def test_chunk_fails_closed_then_preserves_only_owned_results(self):
         module = self.module()
-        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             plan = module.make_plan(43127, 'smoke')
             calls = []
@@ -110,7 +109,7 @@ runpy.run_path(sys.argv.pop(1), run_name='__main__')
 
     def test_two_reference_graphs_and_validated_fake_transport(self):
         module = self.module()
-        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             plan = module.make_plan(43127, 'smoke')
 

@@ -3,12 +3,22 @@ import asyncio
 import importlib
 import importlib.util
 
+import pytest
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.db import Base, _setup_fts
 from app.models import Adventure, Character, Message, WorldEntry
+from app.semantic_recall import model_files_present
 from copy import deepcopy
+
+_semantic_packages = all(importlib.util.find_spec(name) for name in ("numpy", "onnxruntime", "tokenizers"))
+# What recall reports when the model folder is empty: missing packages are noticed first.
+NO_MODEL_STATUS = "model_missing" if _semantic_packages else "dependency_missing"
+needs_semantic_model = pytest.mark.skipif(
+    not (_semantic_packages and model_files_present()),
+    reason="optional semantic memory model is not installed; see backend/requirements-semantic.txt",
+)
 
 
 def recall_api():
