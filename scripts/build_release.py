@@ -13,7 +13,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-TOP = {'Start-Nexus-Dungeon.bat', 'Enable-Phone-Access.bat', 'README.md', 'ARCHITECTURE.md', 'LICENSE', 'LICENSE.md'}
+TOP = {'Start-Nexus-Dungeon.bat', 'Enable-Phone-Access.bat', 'README.md', 'CONTRIBUTING.md', 'ARCHITECTURE.md', 'LICENSE', 'LICENSE.md'}
 FRONT = {'package.json', 'package-lock.json', 'index.html', 'vite.config.ts', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json'}
 DENY_DIRS = {'data', 'backups', 'models', 'tokens', 'secrets', 'node_modules', 'venv', '.venv', '__pycache__', 'cache', '.cache', 'evidence', 'tests', 'e2e', 'shots', 'test-results', 'playwright-report'}
 ASSETS = {'.html', '.js', '.css', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.woff', '.woff2', '.ttf', '.webmanifest'}
@@ -110,7 +110,7 @@ def build_release(root, output, version, *, build_ui=True):
         'created_utc': datetime.now(timezone.utc).isoformat(),
         'git': git_metadata(root), 'ui_built_this_run': build_ui,
         'runtimes': {'python': '3.12 (project venv, not bundled)', 'node': '>=22 (not bundled)', 'ollama': 'separately installed; models not bundled'},
-        'entrypoint': 'Start-Nexus-Dungeon.bat', 'instructions': 'docs/RELEASE.md',
+        'entrypoint': 'Start-Nexus-Dungeon.bat', 'instructions': 'CONTRIBUTING.md',
         'excluded': ['private data/backups/models/tokens/.env', 'node_modules/venv/cache', 'tests/working fixtures/evidence logs/screenshots', 'source maps'],
         'files': [],
     }

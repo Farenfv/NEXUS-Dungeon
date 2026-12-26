@@ -153,7 +153,7 @@ class ReleaseTests(unittest.TestCase):
         import hashlib
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / 'checkout'
-            allowed = ['Start-Nexus-Dungeon.bat', 'README.md', 'docs/RELEASE.md', 'scripts/launch_nexus.py', 'scripts/build_release.py', 'backend/app/main.py', 'backend/requirements.txt', 'backend/requirements-semantic.txt', 'backend/scripts/script-runtime/package.json', 'backend/scripts/script-runtime/package-lock.json', 'backend/scripts/script-runtime/runner.mjs', 'backend/scripts/script-runtime/worker.mjs', 'Enable-Phone-Access.bat', 'frontend/package.json', 'frontend/package-lock.json', 'frontend/index.html', 'frontend/src/App.tsx', 'frontend/dist/index.html', 'frontend/dist/assets/app.js', 'frontend/scripts/serve-ui.mjs', 'companion/manifest.json']
+            allowed = ['Start-Nexus-Dungeon.bat', 'README.md', 'CONTRIBUTING.md', 'scripts/launch_nexus.py', 'scripts/build_release.py', 'backend/app/main.py', 'backend/requirements.txt', 'backend/requirements-semantic.txt', 'backend/scripts/script-runtime/package.json', 'backend/scripts/script-runtime/package-lock.json', 'backend/scripts/script-runtime/runner.mjs', 'backend/scripts/script-runtime/worker.mjs', 'Enable-Phone-Access.bat', 'frontend/package.json', 'frontend/package-lock.json', 'frontend/index.html', 'frontend/src/App.tsx', 'frontend/dist/index.html', 'frontend/dist/assets/app.js', 'frontend/scripts/serve-ui.mjs', 'companion/manifest.json']
             denied = ['.env', 'tokens.json', 'backend/data/nexus.db', 'backend/data/nexus.db-wal', 'backend/backups/story.zip', 'backend/models/weights.gguf', 'backend/venv/python.exe', 'backend/app/__pycache__/main.pyc', 'backend/app/.env', 'backend/app/tokens.json', 'backend/tests/test_private.py', 'backend/scripts/script-runtime/node_modules/quickjs/file.js', 'frontend/node_modules/package/index.js', 'frontend/dist/assets/app.js.map', 'frontend/dist/.env', 'frontend/src/working.test.ts', 'frontend/e2e/private.spec.ts', 'frontend/shots/private.png', 'docs/evidence/log.txt', 'scripts/scratch.py', 'tests/fixture.json', 'backend/scripts/script-runtime/serve_test.py', 'backend/scripts/script-runtime/ui-smoke.mjs', 'backend/app/test_helper.py', 'docs/private.log']
             for name in allowed + denied:
                 file = root / name
@@ -165,6 +165,8 @@ class ReleaseTests(unittest.TestCase):
                 names = set(archive.namelist())
                 self.assertEqual(names, set(allowed) | {'RELEASE-MANIFEST.json'})
                 manifest = json.loads(archive.read('RELEASE-MANIFEST.json'))
+                self.assertEqual(manifest['instructions'], 'CONTRIBUTING.md')
+                self.assertIn('CONTRIBUTING.md', names)
                 self.assertEqual(manifest['version'], '0.1.0-test')
                 self.assertTrue(manifest['snapshot'])
                 self.assertFalse(manifest['ui_built_this_run'])
