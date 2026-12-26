@@ -20,3 +20,15 @@ jobs:
           }
           if ($failed) { Write-Error "Failed: $failed"; exit 1 }
       - run: python -B scripts/export_source.py --check
+  frontend:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: npm run check --prefix frontend
+      - run: npm run build --prefix frontend
