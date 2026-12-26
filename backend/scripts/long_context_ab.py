@@ -448,6 +448,18 @@ def read_captures(folder, arms):
     return data
 
 
+def validate_output_directory(output, protected_roots):
+    """Return a new output path outside every protected input tree."""
+    output = Path(output).resolve()
+    for label, value in protected_roots:
+        root = Path(value).resolve()
+        if output == root or output.is_relative_to(root):
+            raise Blocked(f"--out must not be inside {label}")
+    if output.exists():
+        raise Blocked("--out must be a new directory that does not already exist")
+    return output
+
+
 def main():
     local = Path(os.environ.get("LOCALAPPDATA", Path.home()))
     parser = argparse.ArgumentParser(description=__doc__)
@@ -463,11 +475,16 @@ def main():
     args = parser.parse_args()
     if args.mode == "run-cpu" and not args.captures:
         parser.error("run-cpu requires --captures from an earlier capture command")
-    args.out, args.exe, args.store = (p.resolve() for p in (args.out, args.exe, args.store))
-    # Never create logs or temporary data inside any app/source/model store.
-    scratch = (local / "hermes/cache/scratch").resolve()
-    if args.out == scratch or not args.out.is_relative_to(scratch):
-        parser.error("--out must be a new directory under the Hermes scratch root")
+    args.exe, args.store = args.exe.resolve(), args.store.resolve()
+    # Keep benchmark output out of source and the user-selected Ollama inputs.
+    try:
+        args.out = validate_output_directory(args.out, (
+            ("the NEXUS source", ROOT),
+            ("the Ollama model store", args.store),
+            ("the Ollama program directory", args.exe.parent),
+        ))
+    except Blocked as exc:
+        parser.error(str(exc))
     args.out.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
     report = {"mode": args.mode, "argv": sys.argv[1:], "port": args.port, "status": "started",
