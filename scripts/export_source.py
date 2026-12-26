@@ -234,7 +234,6 @@ frontend/package-lock.json
 frontend/package.json
 frontend/playwright.config.ts
 frontend/public/favicon.svg
-frontend/public/icons.svg
 frontend/public/nexus-mark.svg
 frontend/scripts/aid-live-check.mjs
 frontend/scripts/mobile-access.test.mjs
@@ -243,9 +242,6 @@ frontend/scripts/serve-ui.test.mjs
 frontend/scripts/stream-sse.test.mjs
 frontend/src/App.tsx
 frontend/src/api.ts
-frontend/src/assets/hero.png
-frontend/src/assets/react.svg
-frontend/src/assets/vite.svg
 frontend/src/components/AdventurePanel.tsx
 frontend/src/components/adaptive/BranchStatus.tsx
 frontend/src/components/adaptive/ExperienceSelect.tsx
@@ -367,7 +363,6 @@ BINARY_SHA256 = {
     "installer/Nexus.ico": "71ac1845bba7a3a24242db31a9de6b96505e7c5c646eb5abea2d4df80cd7a372",
     "installer/SetupPanel.png": "9660dfea0fa3f358f7feec04aa11f2aeddfee0d60473191884ad56aa3e2f5d63",
     "installer/SetupMark.png": "59b601beaddf6361caa6e933321d9dd8cfd9f9e06c2efacd620299d02fc68584",
-    "frontend/src/assets/hero.png": "881ffbcaafc212e49addad08846a5b82761355fa20624253af3477ba33262c5c",
 }
 
 RULES = {
