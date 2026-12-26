@@ -15,6 +15,24 @@ import long_context_ab as bench
 
 
 class ReadinessTests(unittest.TestCase):
+    def test_output_directory_allows_new_temp_path_and_rejects_protected_or_existing_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, store, program = root / "source", root / "models", root / "Ollama"
+            source.mkdir()
+            store.mkdir()
+            program.mkdir()
+            allowed = root / "scratch" / "run-1"
+            protected = (("source", source), ("store", store), ("program", program))
+            self.assertEqual(bench.validate_output_directory(allowed, protected), allowed.resolve())
+            for path in (source, source / "nested", store / "nested", program / "nested"):
+                with self.subTest(path=path), self.assertRaisesRegex(bench.Blocked, "inside"):
+                    bench.validate_output_directory(path, protected)
+            existing = root / "already-there"
+            existing.mkdir()
+            with self.assertRaisesRegex(bench.Blocked, "new directory"):
+                bench.validate_output_directory(existing, protected)
+
     @unittest.skipUnless(sys.platform == "win32", "native Windows listener table")
     def test_tcp_listener_table_returns_exact_owner(self):
         import os
