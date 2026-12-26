@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* Midnight Black / Neon Noir. Keep theme tokens at the document root so
+   app chrome, body portals and top-layer dialogs use the same palette. */
+:root {
+  color-scheme: dark;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  --nx-bg: #08090d;
+  --nx-panel: #11121a;
+  --nx-raised: #1b1d27;
+  --nx-line: #292b38;
+  --nx-violet: #9675ff;
+  --nx-blue: #579bff;
+  --nx-text: #e9e7f1;
+  --nx-muted: #bfc0cd;
+  --nx-dim: #9293a4;
+  --nx-danger: #f0a29c;
+  --nx-success: #9fc7a1;
+  --nx-danger-bg: color-mix(in srgb, var(--nx-danger) 10%, var(--nx-panel));
+  --nx-danger-line: color-mix(in srgb, var(--nx-danger) 38%, var(--nx-panel));
+  --nx-accent: var(--nx-violet);
+  --nx-accent-ink: var(--nx-bg);
+  --nx-accent-hover: color-mix(in srgb, var(--nx-accent) 85%, var(--nx-text));
+  --nx-accent-wash: color-mix(in srgb, var(--nx-accent) 10%, var(--nx-panel));
+  --nx-focus: var(--nx-blue);
+  --nx-keyline: color-mix(in srgb, var(--nx-line) 72%, var(--nx-dim));
+  --nx-backdrop: rgb(4 5 9 / .78);
+  --nx-shadow: 0 20px 64px rgb(0 0 0 / .55);
+  --nx-editorial: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+
+  /* Route legacy Tailwind utilities through the same chrome tokens. */
+  --color-gray-950: var(--nx-bg); --color-gray-900: var(--nx-panel); --color-gray-800: var(--nx-raised);
+  --color-gray-700: var(--nx-line); --color-gray-600: var(--nx-dim); --color-gray-500: var(--nx-dim);
+  --color-gray-400: var(--nx-muted); --color-gray-300: var(--nx-muted); --color-gray-200: var(--nx-text);
+  --color-purple-950: var(--nx-accent-wash); --color-purple-900: color-mix(in srgb, var(--nx-accent) 27%, var(--nx-panel));
+  --color-purple-800: color-mix(in srgb, var(--nx-accent) 40%, var(--nx-panel));
+  --color-purple-700: var(--nx-accent); --color-purple-600: var(--nx-accent-hover); --color-purple-500: var(--nx-accent);
+  --color-purple-400: var(--nx-accent-hover); --color-purple-300: var(--nx-accent-hover); --color-purple-200: var(--nx-accent-hover);
+}
+
+:root[data-nx-accent='blue'] { --nx-accent: var(--nx-blue); }
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--nx-bg);
+}
+
+/* Story prose */
+.prose-story {
+  font-family: var(--nx-editorial);
+  font-size: var(--story-size, 18px);
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+/* Component classes live in the components layer so utilities (w-56, h-16...)
+   passed next to them win, as they would with Tailwind's own classes. */
+@layer components {
+  .field {
+    @apply w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-200 placeholder:text-gray-500 focus:outline-none focus:border-purple-500;
+  }
+  .btn {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded px-2.5 py-1.5 text-xs font-medium bg-gray-800 hover:bg-gray-700 text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-1 rounded px-3 py-1.5 text-sm font-medium bg-purple-700 hover:bg-purple-600 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors;
+  }
+  .label {
+    @apply block text-[11px] uppercase tracking-wide text-gray-500 mb-1;
+  }
+}
+
+:focus-visible { outline: 2px solid var(--nx-focus); outline-offset: 3px; }
+
+/* v1.1.1: long stories — the browser skips layout/paint for passages far off
+   screen; "auto" remembers each passage's real height once it has rendered. */
+.story-pages > .message-item:not(.is-latest) { content-visibility: auto; contain-intrinsic-size: auto 180px; }

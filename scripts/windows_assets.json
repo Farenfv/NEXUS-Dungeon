@@ -1,0 +1,35 @@
+{
+  "ollama": {
+    "tag": "v0.40.17",
+    "metadata": "https://api.github.com/repos/ollama/ollama/releases/tags/v0.40.17",
+    "windows": {
+      "amd64": {
+        "bytes": 1618522644,
+        "sha256": "3dd80f6e3a9699f2eadf4ac418f00529cee594df9557541806eda1f1f3f5588a",
+        "entries": 80,
+        "expanded_bytes": 2267742223,
+        "cpu_bytes": 85808183,
+        "cuda_bytes": 2139702528,
+        "vulkan_bytes": 42231512
+      },
+      "arm64": {
+        "bytes": 387167070,
+        "sha256": "f5eab93c7e6dca27f47d556489fa89f760979c6f6f83e0bf1cb26d38630ce83a",
+        "entries": 34,
+        "expanded_bytes": 539248303,
+        "cpu_bytes": 54730951,
+        "cuda_bytes": 484517352,
+        "vulkan_bytes": 0
+      }
+    }
+  },
+  "comfyui": {
+    "enabled": false,
+    "metadata": "https://api.github.com/repos/Comfy-Org/ComfyUI/releases/tags/v0.46.0",
+    "evaluated_asset": {
+      "url": "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.46.0/ComfyUI_windows_portable_nvidia.7z",
+      "bytes": 2085169944,
+      "sha256": "6a5255c7ec01fdc54bdbd8e4507073cf6acda2fbeea74ae1829a50681af5fac6"
+    }
+  }
+}

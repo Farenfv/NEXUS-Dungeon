@@ -1,0 +1,64 @@
+/* Shared editorial treatment for the library and adventure reference sheets. */
+/* Library/Home styles moved to app-surfaces.css (v1.1.3 design system). */
+.game-layout .details-content .btn-primary { background: var(--nx-accent); color: var(--nx-accent-ink); border: 1px solid transparent; border-radius: 8px; }
+.game-layout .details-content .btn-primary:hover:not(:disabled) { background: var(--nx-accent-hover); }
+
+.game-layout > .adventure-panel { border-color: var(--nx-line); }
+.game-layout .details-header { border-color: var(--nx-line); padding: 12px 16px; }
+.game-layout .details-header .details-story-title { font: 400 clamp(20px, 2vw, 27px)/1.18 var(--nx-editorial); margin-top: 3px; color: var(--nx-text); }
+.game-layout .details-header .nx-eyebrow { color: var(--nx-dim); font-size: 11px; }
+.game-layout .details-header button { border-radius: 8px; }
+.game-layout .details-tabs { position: relative; gap: 4px; border-color: var(--nx-line); padding: 0 14px; scrollbar-width: thin; scrollbar-color: var(--nx-line) transparent; }
+.game-layout .details-tabs .details-tab { flex: 0 0 auto; padding: 3px 9px 2px; min-height: 44px; border-bottom: 2px solid transparent; border-radius: 0; color: var(--nx-muted); font-size: 12px; text-transform: capitalize; }
+.game-layout .details-tabs .details-tab:hover { color: var(--nx-text); background: var(--nx-raised); }
+.game-layout .details-tabs .details-tab[aria-pressed='true'] { color: var(--nx-accent-hover); border-color: var(--nx-accent); background: var(--nx-accent-wash); }
+.game-layout .details-content { padding: 18px 16px max(20px, env(safe-area-inset-bottom)); scrollbar-color: var(--nx-line) transparent; overflow-wrap: anywhere; }
+.game-layout .details-content .label { color: var(--nx-muted); }
+.details-section-intro h3 { font: 400 28px/1.16 var(--nx-editorial); margin-bottom: 5px; }
+.details-section-intro p { color: var(--nx-muted); font-size: 13px; line-height: 1.55; }
+.details-index, .memory-dossier { display: grid; gap: 12px; }
+.index-search { display: flex; align-items: center; gap: 8px; padding-inline: 12px; border: 1px solid var(--nx-line); border-radius: 8px; background: var(--nx-panel); color: var(--nx-accent); }
+.index-search:focus-within { outline: 2px solid var(--nx-focus); }
+.game-layout .details-content .index-search .field { background: transparent; border: 0; padding: 6px 4px; min-height: 42px; }
+.game-layout .details-content .index-search .field:focus { outline: none; box-shadow: none; }
+.index-search svg { flex-shrink: 0; }
+.index-actions, .entity-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.index-empty { padding: 18px 14px; font-size: 13px; line-height: 1.55; color: var(--nx-muted); border: 1px dashed var(--nx-line); border-radius: 10px; }
+.cast-entry, .world-entry { min-width: 0; padding: 10px; border: 1px solid var(--nx-line); border-radius: 8px; background: var(--nx-raised); }
+.cast-entry:not([hidden]) { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: start; }
+.cast-entry:has(.entity-toggle[aria-expanded='true']):not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+.cast-entry:has(.entity-toggle[aria-expanded='true']) .cast-portrait { width: 52px; }
+.cast-initial { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--nx-line); border-radius: 7px; background: var(--nx-accent-wash); color: var(--nx-accent-hover); font: 400 24px/1 var(--nx-editorial); }
+.entity-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; text-align: left; justify-content: space-between; gap: 7px; }
+.entity-toggle:hover { color: var(--nx-accent); }
+.entity-toggle svg { flex: none; color: var(--nx-accent); transform: rotate(90deg); }
+.entity-toggle[aria-expanded='true'] svg { transform: rotate(-90deg); }
+.entity-name { min-width: 0; flex: 1; font: 400 21px/1.15 var(--nx-editorial); overflow-wrap: anywhere; }
+.entity-badge { flex-shrink: 0; padding: 3px 6px; border: 1px solid var(--nx-keyline); border-radius: 5px; font-size: 10px; color: var(--nx-muted); text-transform: uppercase; letter-spacing: .045em; }
+.entity-excerpt { margin-block: 0 7px; color: var(--nx-muted); font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.entity-actions { align-items: center; }
+.entity-actions .btn { min-width: 44px; justify-content: center; }
+.entity-form { border-block-start: 1px solid var(--nx-line); margin-top: 9px; padding-top: 12px; }
+.memory-dossier > :is(section, details) { border: 1px solid var(--nx-line); border-radius: 8px; background: var(--nx-raised); padding: 12px; min-width: 0; }
+.memory-dossier > section :is(h3, h4) { font: 400 20px/1.2 var(--nx-editorial); margin-bottom: 6px; }
+.memory-dossier > .memory-fold { padding: 0; }
+.memory-fold > summary { cursor: pointer; min-height: 44px; padding: 12px; font-size: 13px; }
+.memory-fold > summary::marker { color: var(--nx-accent); }
+.memory-fold > summary span { float: right; margin-inline-start: 8px; color: var(--nx-muted); font-size: 11px; }
+.memory-fold > :is(section, div) { padding: 12px; border-top: 1px solid var(--nx-line); }
+.memory-hit { min-height: 44px; text-align: left; width: 100%; border: 1px solid var(--nx-line); padding: 8px; border-radius: 8px; font-size: 12px; }
+.memory-hit:hover { border-color: var(--nx-accent); }
+.memory-hit mark { background: var(--nx-accent); color: var(--nx-accent-ink); }
+.memory-dossier :is(pre, p) { overflow-wrap: anywhere; }
+.memory-context [role='img'] { margin-block: 6px; }
+.memory-context li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 8px; }
+.memory-context li + li { border-top: 1px solid var(--nx-line); padding-top: 4px; }
+.memory-context .context-section-name { grid-column: 2; }
+.memory-context .context-section-detail { grid-column: 2 / -1; grid-row: 2; }
+.memory-context .context-section-tokens { grid-column: 3; grid-row: 1; white-space: nowrap; }
+
+@media (max-height: 440px) and (min-width: 600px) {
+  .game-layout .details-header { padding-block: 4px; }
+  .game-layout .details-header .details-story-title { display: block; font-size: 19px; }
+  .game-layout .details-content { padding-top: 10px; }
+}

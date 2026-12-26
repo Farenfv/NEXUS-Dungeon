@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>NEXUS Dungeon Launcher</title>
+  <link rel="icon" href="/nexus-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/launcher.css">
+  <script src="/launcher.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" aria-label="Launcher sections">
+      <div class="brand">
+        <img class="brand-mark" src="/nexus-mark.svg" alt="" width="40" height="40">
+        <div class="brand-text">
+          <span class="brand-name">NEXUS</span>
+          <span class="brand-sub">Dungeon Launcher</span>
+        </div>
+      </div>
+      <nav class="nav" id="nav">
+        <button class="nav-item" data-view="home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+        <button class="nav-item" data-view="components" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Components</span><i class="nav-badge" id="badge-components" hidden></i></button>
+        <button class="nav-item" data-view="downloads" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Downloads</span><i class="nav-badge live" id="badge-downloads" hidden></i></button>
+        <button class="nav-item" data-view="models" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Models</span></button>
+        <button class="nav-item" data-view="storage" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Storage</span></button>
+        <button class="nav-item" data-view="repair" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.3-.5-.5-2.3z"/></svg><span>Repair</span></button>
+        <button class="nav-item" data-view="settings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h4m4 0h8M14 4.5v5M8 14.5v5"/></svg><span>Advanced</span></button>
+        <button class="nav-item" data-view="diagnostics" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg><span>Diagnostics</span></button>
+      </nav>
+      <div class="rail-foot">
+        <div class="build" id="build-chip">
+          <span class="build-label">Version</span>
+          <span class="build-version" id="build-version">—</span>
+          <span class="build-id" id="build-id" title="Unique build identifier">—</span>
+        </div>
+        <div class="updates" id="updates-line">Updates: not configured</div>
+      </div>
+    </aside>
+    <main class="stage" id="stage">
+      <div class="preview-banner" id="preview-banner" hidden>Preview mode — passive checks only. Play, downloads, imports and provider starts are disabled.</div>
+      <div class="view" id="view" tabindex="-1"></div>
+    </main>
+  </div>
+  <div class="toast-host" id="toasts" aria-live="polite"></div>
+  <div class="modal-host" id="modal-host" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" id="modal">
+      <h2 class="modal-title" id="modal-title"></h2>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+</body>
+</html>

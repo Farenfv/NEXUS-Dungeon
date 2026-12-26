@@ -1,0 +1,104 @@
+/* Narrative ink: keep the user's paper, measure and accent. Saturated color is
+   confined to semantic marks; text and panels continue to work without color. */
+.game-layout .story-scroller[data-following='true'] { overflow-anchor: none; }
+.game-layout[data-passage-typeface='literary'] { --reading-face: 'Palatino Linotype', Palatino, 'Iowan Old Style', serif; }
+.game-layout[data-passage-typeface='modern'] { --reading-face: 'Segoe UI', 'Helvetica Neue', sans-serif; }
+.game-layout[data-passage-typeface='classic'] { --reading-face: Georgia, Cambria, 'Times New Roman', serif; }
+.game-layout[data-passage-typeface='system'] { --reading-face: system-ui, sans-serif; }
+.game-layout .narrative-passage { min-inline-size: 0; }
+.game-layout .narrative-passage > :is(p, blockquote, pre, ul, ol, .narrative-mark, details, hr) {
+  margin-block: 0 var(--narrative-paragraph-gap, .95em);
+}
+.game-layout .narrative-passage > :last-child { margin-block-end: 0; }
+:where([data-reading-spacing='compact']) { --narrative-paragraph-gap: .64em; }
+:where([data-reading-spacing='airy']) { --narrative-paragraph-gap: 1.23em; }
+.game-layout .narrative-passage :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1.2em .48em;
+  line-height: 1.26;
+  text-wrap: balance;
+  font-weight: 650;
+}
+.game-layout .narrative-passage > :first-child { margin-block-start: 0; }
+.game-layout .narrative-passage h1 { font-size: 1.42em; }
+.game-layout .narrative-passage h2 { font-size: 1.26em; }
+.game-layout .narrative-passage h3 { font-size: 1.12em; }
+.game-layout .narrative-passage hr { width: 5em; margin: 1.55em auto; border-color: var(--reading-rule); }
+.game-layout .narrative-passage blockquote { margin-inline: .15em; }
+.game-layout .narrative-passage pre, .game-layout .narrative-passage :not(pre) > code {
+  background: var(--nx-panel);
+  border-radius: 5px;
+  font-size: .84em;
+}
+.game-layout .narrative-passage :not(pre) > code { padding: .08em .3em; }
+.game-layout .narrative-passage pre { padding: .85em 1em; border: 1px solid var(--reading-rule); overflow: auto; white-space: pre-wrap; }
+.game-layout .is-player .prose-story { color: #b8ccec; }
+.game-layout .prose-story[data-narrative='dialogue'], .game-layout .narrative-dialogue { color: #d2c2f1; }
+.game-layout .narrative-thought { color: var(--reading-ink-soft); font-style: italic; }
+
+.game-layout div.narrative-mark {
+  --narrative-signal: #8cdae7;
+  padding: .58em .82em .66em;
+  border-inline-start: 2px solid var(--narrative-signal);
+  border-radius: 0 7px 7px 0;
+  background: color-mix(in srgb, var(--narrative-signal) 7%, var(--reading-paper));
+}
+.game-layout div:is(.narrative-item, .narrative-reward) { --narrative-signal: #e8c781; }
+.game-layout div.narrative-discovery { --narrative-signal: #9dc4ff; }
+.game-layout div.narrative-warning { --narrative-signal: var(--nx-danger); }
+.game-layout div.narrative-effect { --narrative-signal: var(--nx-success); }
+.game-layout div.narrative-mystery { --narrative-signal: #cfbafa; }
+.narrative-kicker {
+  display: block; color: var(--narrative-signal); margin-bottom: .2em;
+  font: 650 .63em/1.3 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+
+.game-layout .narrative-status {
+  --status-signal: #9bd9f0;
+  color: var(--reading-ink);
+  background: color-mix(in srgb, var(--status-signal) 6%, var(--nx-panel));
+  border: 1px solid color-mix(in srgb, var(--status-signal) 35%, var(--reading-rule));
+  border-radius: 12px;
+  font: 400 .86em/1.5 'Segoe UI', system-ui, sans-serif;
+}
+.narrative-status > summary {
+  display: flex; align-items: center; gap: .65em;
+  min-block-size: 44px; padding: .55em 1em; cursor: pointer; list-style: none;
+  border-radius: inherit;
+}
+.narrative-status > summary::-webkit-details-marker { display: none; }
+.narrative-status > summary::before {
+  content: ''; width: .5em; height: .5em; background: var(--status-signal); transform: rotate(45deg); flex: none;
+}
+.narrative-status > summary::after {
+  content: ''; width: .55em; height: .55em; display: block; flex: none; margin-inline-start: auto;
+  border: solid var(--status-signal); border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.narrative-status[open] > summary::after { transform: rotate(225deg); }
+.narrative-status > summary:focus-visible { outline: 2px solid var(--nx-focus); outline-offset: 2px; }
+.narrative-status > summary:hover { background: color-mix(in srgb, var(--status-signal) 7%, transparent); }
+.narrative-status-title { color: var(--status-signal); letter-spacing: .08em; font-weight: 700; }
+.narrative-status-count { color: var(--reading-ink-soft); font-size: .83em; }
+.narrative-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr)); gap: .55em; }
+.narrative-status > .narrative-stat-grid { border-top: 1px solid var(--reading-rule); padding: .73em; }
+.narrative-stat { min-width: 0; padding: .5em .7em; border: 1px solid var(--reading-rule); border-radius: 7px; background: var(--nx-panel); }
+.narrative-stat dt { color: var(--reading-ink-soft); font-size: .78em; }
+.narrative-stat dd { font-weight: 550; font-variant-numeric: tabular-nums; }
+.narrative-stat dd .narrative-stat-grid { display: block; }
+.narrative-stat dd .narrative-stat { padding: .18em 0 0; border: 0; }
+.game-layout .narrative-stat dd ul { margin-block: .12em 0; padding-inline-start: 1.05em; }
+.narrative-stat progress { display: block; inline-size: 100%; block-size: .52em; margin-block: .5em .2em; accent-color: var(--status-signal); }
+@media (forced-colors: none) {
+  .narrative-stat progress { appearance: none; border: 0; border-radius: 999px; background: var(--nx-line); overflow: hidden; }
+  .narrative-stat progress::-webkit-progress-bar { background: var(--nx-line); }
+  .narrative-stat progress::-webkit-progress-value { background: var(--status-signal); border-radius: 999px; }
+  .narrative-stat progress::-moz-progress-bar { background: var(--status-signal); border-radius: 999px; }
+}
+
+/* Tagged status sections (<inventory>, <quests>…) share the status card. */
+.game-layout .narrative-status + .narrative-status { margin-block-start: calc(-1 * var(--narrative-paragraph-gap, .95em) + .45em); }
+.game-layout .narrative-section > ul.narrative-section-list { display: flex; flex-wrap: wrap; gap: .4em; margin: 0; padding: .73em; border-top: 1px solid var(--reading-rule); list-style: none; }
+.game-layout .narrative-section > .narrative-section-list li { padding: .25em .7em; border: 1px solid var(--reading-rule); border-radius: 999px; background: var(--nx-panel); }
+.narrative-section[data-section='quests'], .narrative-section[data-section='objectives'] { --status-signal: #e8c781; }
+.narrative-section[data-section='effects'], .narrative-section[data-section='combat'] { --status-signal: var(--nx-success); }
+.narrative-section[data-section='skills'], .narrative-section[data-section='abilities'] { --status-signal: #cfbafa; }

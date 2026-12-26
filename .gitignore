@@ -12,3 +12,27 @@ __pycache__/
 *.zip
 *.gguf
 *.safetensors
+
+# App source
+# Python
+backend/venv/
+__pycache__/
+*.pyc
+
+# Runtime data (user stories) and logs
+backend/data/
+*.log
+
+# Node
+node_modules/
+dist/
+
+# Browser tests
+frontend/e2e-results/
+frontend/playwright-report/
+frontend/*.log
+frontend/e2e-results*/
+frontend/shots/
+mobile/
+companion/
+NEXUS Dungeon Release/

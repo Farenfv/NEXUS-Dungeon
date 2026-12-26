@@ -1,0 +1,34 @@
+/* Mechanics scripts. Neutral charcoal/sage reader tokens. */
+.mechanics-panel { display: grid; gap: 14px; color: var(--nx-text); font-size: 14px; line-height: 1.5; min-width: 0; }
+.mechanics-intro, .mechanics-hint, .mechanics-empty { margin: 0; color: var(--nx-muted); font-size: 13px; }
+.mechanics-hint { font-size: 12px; }
+.mechanics-error { margin: 0; color: var(--nx-danger); overflow-wrap: anywhere; font-size: 13px; }
+.mechanics-field { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--nx-muted); min-width: 0; }
+.mechanics-field .field { font-size: 16px; font-weight: 400; width: 100%; min-height: 44px; }
+.mechanics-add { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--nx-line); border-radius: 14px; background: var(--nx-bg); }
+.mechanics-add > .btn, .mechanics-panel .btn, .mechanics-panel .btn-primary { min-height: 44px; }
+.mechanics-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mechanics-card { border: 1px solid var(--nx-line); border-radius: 14px; background: var(--nx-panel); min-width: 0; }
+.mechanics-card.is-enabled { border-color: var(--nx-success); }
+.mechanics-card-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 4px; }
+.mechanics-card-title { flex: 1; min-width: 0; min-height: 44px; display: grid; text-align: left; padding: 4px 10px; background: none; border: 0; color: inherit; cursor: pointer; }
+.mechanics-card-title strong { font-weight: 650; overflow-wrap: anywhere; }
+.mechanics-card-title span { font-size: 12px; color: var(--nx-muted); }
+.mechanics-card.is-enabled .mechanics-card-title span { color: var(--nx-success); }
+.mechanics-card-body { display: grid; gap: 12px; padding: 4px 14px 14px; }
+.mechanics-source { min-height: 220px; max-height: 50dvh; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px !important; line-height: 1.45; white-space: pre; overflow: auto; tab-size: 2; }
+.mechanics-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mechanics-result, .mechanics-state { border: 1px solid var(--nx-line); border-radius: 12px; padding: 10px 12px; background: var(--nx-bg); min-width: 0; }
+.mechanics-result ul, .mechanics-state ul { margin: 6px 0; padding-left: 18px; }
+.mechanics-result pre, .mechanics-state pre { margin: 6px 0 0; max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--nx-muted); }
+.mechanics-state summary { min-height: 36px; cursor: pointer; font-weight: 600; }
+
+/* Per-turn result under a passage: small, quiet, not part of the prose. */
+.mechanics-note { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -6px 0 18px; padding: 6px 10px; border-left: 2px solid var(--nx-success); color: var(--nx-muted); font-size: 12px; line-height: 1.45; font-family: system-ui, sans-serif; }
+.mechanics-note.is-error { border-color: var(--nx-danger); }
+
+.library-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 767px) {
+  .library-heading-actions { width: 100%; }
+  .library-heading-actions > * { flex: 1; min-height: 44px; }
+}

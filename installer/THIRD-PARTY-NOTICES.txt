@@ -1,0 +1,19 @@
+NEXUS Dungeon Windows bundle: third-party notices
+
+- CPython: runtime/python/LICENSE.txt includes the PSF license and third-party notices. The runtime is assembled from the original CPython x64 core, exe, lib and Tcl/Tk release MSIs. No Python source code is modified. The Tcl license is in notices/Tcl.txt; Tk ships with its original license in runtime/python/tcl/tk8.6/license.terms.
+- Installed Python wheel metadata and license notices are retained in runtime/python/Lib/site-packages (the .dist-info directories and accompanying files).
+- Node.js: runtime/node/LICENSE contains the Node.js and third-party notices. npm itself is used only on the build machine and is not shipped with Node.
+- Browser UI: notices/Frontend-npm.txt collects notices from the installed production dependency tree used to build the browser bundle. Dev tooling is not installed with the app.
+- Story mechanics: notices/Mechanics-npm.txt collects package notices. The lockfile and original package files, including any embedded notices, are installed alongside the mechanics worker.
+- The WebView2 SDK is distributed under the Microsoft terms in notices/WebView2-SDK.txt. The Microsoft Evergreen Runtime bootstrapper is unmodified and only invoked if needed.
+- Setup and Uninstall are built with Inno Setup (https://www.innosetup.com/). See notices/Inno-Setup.txt.
+- Offline voice runtime: sherpa-onnx 2.0.3 (Apache-2.0; https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.3), with the matching CPU ONNX Runtime license and notices in notices/ONNXRuntime-*.txt. The optional Kokoro-82M model weights (sherpa-onnx kokoro-multi-lang-v1_0 export) are not in Setup; they are downloaded from the pinned upstream model release after confirmation (Apache-2.0; https://huggingface.co/hexgrad/Kokoro-82M).
+- Optional pronunciation engine: eSpeak NG 1.52.0 (GPL-3.0-or-later; https://github.com/espeak-ng/espeak-ng/tree/1.52.0) is not in Setup. After the same confirmation it is downloaded unmodified from the pinned upstream release, extracted per-user without system registration, and run as a separate program for phonemes only. Its license and source are available from that upstream release.
+
+- Semantic recall runtime: the Windows x64 CPU builds of ONNX Runtime, Hugging Face Tokenizers, NumPy and supporting libraries are included so optional recall setup needs no Python commands. Their wheel metadata and license notices are retained separately from the voice engine's native ONNX runtime.
+
+The installer does not supply an Ollama binary, model weights, or an optional semantic-recall model. Their licenses are not covered by these bundled notices.
+
+Optional components downloaded only after confirmation (not in Setup):
+- ComfyUI portable v0.46.0 (GPL-3.0; https://github.com/Comfy-Org/ComfyUI), ComfyUI-GGUF (Apache-2.0; https://github.com/city96/ComfyUI-GGUF) and the 7-Zip extractor 7zr.exe 26.06 (LGPL; https://www.7-zip.org/) are downloaded from their pinned upstream releases when you choose to install illustrations. The Qwen-Image 2.1 and Qwen3-VL model files come from their Hugging Face repositories under their own licenses.
+- The Velvet voice preset uses Kokoro-82M speaker af_nicole from the same Apache-2.0 voice pack as Elder Storyteller.

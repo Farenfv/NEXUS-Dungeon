@@ -1,0 +1,18 @@
+.remember-selection-error {
+  flex-basis: 100%;
+  color: var(--nx-danger);
+  overflow-wrap: anywhere;
+}
+
+.remember-review { display: grid; gap: .625rem; }
+.remember-review .remember-help { color: var(--nx-muted); font-size: .8125rem; line-height: 1.5; }
+.remember-review .remember-feedback { display: grid; gap: .375rem; justify-items: start; }
+.remember-review [role='alert'] { color: var(--nx-danger); }
+.remember-review .remember-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.remember-review .remember-list li { display: grid; gap: .375rem; padding: .625rem; border: 1px solid var(--nx-line); border-radius: .5rem; min-width: 0; }
+.remember-review .remember-kind { color: var(--nx-accent); font-size: .75rem; }
+.remember-review .remember-excerpt { color: var(--nx-text); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; }
+.remember-review .remember-actions { display: flex; gap: .375rem; flex-wrap: wrap; }
+@media (pointer: coarse) {
+  .remember-review button { min-height: 44px; }
+}

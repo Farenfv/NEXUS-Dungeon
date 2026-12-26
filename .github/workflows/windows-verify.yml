@@ -1,0 +1,22 @@
+name: Verify Windows source
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  packaging:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # One process per file: some launcher tests leave Tk objects that can crash a shared process.
+      - shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($file in Get-ChildItem tests/test_*.py) {
+            python -B -m unittest discover -s tests -p $file.Name
+            if ($LASTEXITCODE -ne 0) { $failed += $file.Name }
+          }
+          if ($failed) { Write-Error "Failed: $failed"; exit 1 }
+      - run: python -B scripts/export_source.py --check

@@ -1,0 +1,11 @@
+# Optional local CPU semantic long-term memory (app/semantic_recall.py).
+# Not required: without these packages/model, recall falls back to lexical and
+# discloses status "dependency_missing"/"model_missing" in context diagnostics.
+# Pinned to the versions verified in backend/venv (Python 3.12, Windows x64).
+#
+#   venv\Scripts\python.exe -E -m pip install -r requirements-semantic.txt
+#   venv\Scripts\python.exe -E -m app.semantic_recall --setup     (owner-approved, ~135 MB, pinned sha256)
+#   venv\Scripts\python.exe -E -m app.semantic_recall --inspect   (offline status JSON)
+onnxruntime==1.23.2
+tokenizers==0.21.4
+numpy==2.2.6

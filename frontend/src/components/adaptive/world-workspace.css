@@ -1,0 +1,68 @@
+.world-desk { display: grid; gap: .8rem; min-width: 0; overflow-wrap: anywhere; }
+.world-desk-banner { padding: .85rem 1rem; border-inline-start: 2px solid var(--nx-accent); background: var(--nx-raised); }
+.world-desk-banner .nx-eyebrow { margin-bottom: .25rem; }
+.world-lede { color: var(--nx-text); font: 1.4rem/1.25 var(--nx-story-font, Georgia, serif); margin: 0 0 .25rem; }
+.world-desk-grid { display: grid; grid-template-columns: minmax(14rem, .75fr) minmax(0, 1.25fr); gap: .8rem; align-items: start; }
+.world-order-choices, .world-order-form { margin-top: .75rem; }
+.world-order-choices { display: grid; gap: .75rem; }
+.world-order-choices button { margin-bottom: .25rem; }
+.world-order-form, .world-order-form label { display: grid; gap: .4rem; min-width: 0; }
+.world-order-form { gap: .65rem; }
+.world-order-form label { font-size: .875rem; font-weight: 650; }
+.world-order-form .field { width: 100%; min-width: 0; margin: 0; }
+.world-order-form button { justify-self: start; }
+.world-order-reference { white-space: pre-wrap; border-inline-start: 2px solid var(--nx-line); padding-inline-start: .65rem; max-block-size: 7rem; overflow: auto; }
+.world-orders li { padding: .65rem 0; }
+.world-development { color: var(--nx-text); font-family: var(--nx-story-font, Georgia, serif); }
+.world-source-links { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
+.world-tracking { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--nx-line); }
+/* Primary workspaces: manuscript and simulation replace the story feed,
+   rather than overlaying it. Keep the explicit reader fallback available. */
+.story-column > [hidden] { display: none !important; }
+.story-column[data-main-workspace="world"], .story-column[data-main-workspace="studio"] { overflow: hidden; }
+.primary-writing, .world-dashboard { flex: 1; min-block-size: 0; min-inline-size: 0; overflow: auto; color: var(--nx-text); }
+.primary-writing { display: flex; flex-direction: column; gap: 0; }
+.primary-writing .manuscript-toolbar, .world-command-bar { padding: .65rem 1rem; background: var(--nx-raised); border-bottom: 1px solid var(--nx-line); }
+.primary-writing .manuscript-grid { flex: 1; gap: 0; align-items: stretch; grid-template-columns: minmax(10rem, .8fr) minmax(0, 2.3fr) minmax(13rem, 1fr); }
+.primary-writing .adaptive-section { border: 0; border-radius: 0; min-inline-size: 0; padding: 1rem; }
+.primary-writing .manuscript-outline, .primary-writing .manuscript-context { background: var(--nx-raised); }
+.primary-writing .manuscript-editor { background: transparent; border-inline: 1px solid var(--nx-line); }
+.primary-writing .manuscript-editor textarea { background: transparent; min-block-size: 16rem; font-family: var(--nx-story-font, Georgia, serif); line-height: 1.65; }
+.studio-scene-list { display: grid; gap: .2rem; padding: .25rem 0 .25rem .6rem; }
+.studio-scene-list button { text-align: start; border-radius: .3rem; padding: .25rem .45rem; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.manuscript-notes-form { display: grid; gap: .55rem; }
+.manuscript-notes-form textarea { width: 100%; resize: vertical; }
+.world-command-bar, .world-command-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.world-command-inline { padding: .5rem 1rem 1rem; border-bottom: 1px solid var(--nx-line); }
+.world-command-inline > form { max-inline-size: 40rem; }
+.world-dashboard-grid { min-block-size: calc(100% - 4rem); display: grid; grid-template-columns: minmax(9rem, 15%) minmax(0, 1fr) minmax(12rem, 27%); align-items: start; }
+.world-dashboard-grid > * { min-inline-size: 0; overflow-wrap: anywhere; }
+.world-dashboard-nav { min-block-size: 100%; display: grid; align-content: start; gap: .35rem; padding: .9rem; border-inline-end: 1px solid var(--nx-line); background: var(--nx-raised); }
+.world-dashboard-nav > button { padding: .45rem .65rem; text-align: start; border-radius: .35rem; }
+.world-dashboard-nav > button:hover, .world-dashboard-nav > button[aria-current="true"] { background: var(--nx-line); }
+.world-dashboard-center { padding: 1rem clamp(.8rem, 2vw, 1.6rem); }
+.world-dashboard-center h2 { margin-bottom: .9rem; font-weight: 700; font-size: 1.12rem; }
+.world-dashboard-known, .rpg-objective { margin: .8rem; padding: .9rem; border: 1px solid var(--nx-line); border-radius: .6rem; background: var(--nx-raised); }
+.world-dashboard-known h3 { font-weight: 700; margin-bottom: .8rem; }
+.world-dashboard-known dl > div { border-bottom: 1px solid var(--nx-line); padding: .4rem 0; }
+.world-dashboard-known dt, .rpg-objective h3 { text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--nx-accent); }
+.world-dashboard-known .xp-link { margin-top: .6rem; }
+.world-live { font: 1rem/1.6 var(--nx-story-font, Georgia, serif); white-space: pre-wrap; }
+.rpg-objective { display: grid; gap: .5rem; margin: 0 0 .8rem; }
+.rpg-inline-attempt, .rp-voice-field { display: grid; gap: .35rem; }
+.rpg-inline-attempt .field, .rp-voice-field .field { width: 100%; }
+@media (max-width: 820px) {
+  .primary-writing .manuscript-grid { grid-template-columns: minmax(0, 1fr); }
+  .primary-writing .manuscript-editor { border-inline: 0; border-block: 1px solid var(--nx-line); }
+  .primary-writing .manuscript-chapters { max-block-size: 8rem; }
+  .world-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .world-dashboard-nav { display: flex; flex-wrap: wrap; align-items: center; border-inline-end: 0; border-block-end: 1px solid var(--nx-line); }
+  .world-dashboard-nav button { min-height: 44px; }
+}
+
+.world-empty { padding-block: .45rem; }
+@media (max-width: 760px) {
+  .world-desk-grid { grid-template-columns: minmax(0, 1fr); }
+  .world-desk .btn, .world-desk .btn-primary, .world-desk select { min-height: 44px; }
+  .world-desk .field { font-size: 1rem; }
+}

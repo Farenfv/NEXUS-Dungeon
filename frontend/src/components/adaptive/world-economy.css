@@ -1,0 +1,17 @@
+.world-economy { display: grid; gap: .65rem; min-inline-size: 0; margin-block-end: 1rem; }
+.world-economy h3 { color: var(--nx-text); font-size: 1rem; font-weight: 700; }
+.world-economy .world-order-form { margin-top: 0; }
+.world-economy-notice { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-block: .65rem; }
+.world-economy-notice [role="alert"] { color: var(--nx-danger); }
+.world-economy .world-resource-fields {
+  min-inline-size: 0; display: grid; gap: .65rem; padding: .65rem;
+  border: 1px solid var(--nx-line); border-radius: .45rem;
+}
+.world-economy .world-resource-fields legend { padding-inline: .3rem; color: var(--nx-muted); }
+.world-economy .world-economy-confirm { display: flex; gap: .55rem; align-items: center; }
+.world-economy .world-economy-confirm input { inline-size: 1.15rem; block-size: 1.15rem; flex: 0 0 auto; }
+.world-economy button, .world-economy-notice button { min-block-size: 44px; }
+@media (max-width: 820px) {
+  .world-economy .field { font-size: 1rem; min-block-size: 44px; }
+  .world-economy .world-economy-confirm { min-block-size: 44px; }
+}

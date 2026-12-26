@@ -1,0 +1,8 @@
+{
+  "name": "nexus-bounded-script-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated QuickJS WASM mechanics worker, no guest host bindings",
+  "dependencies": {"quickjs-emscripten": "0.32.0"}
+}

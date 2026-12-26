@@ -51,7 +51,7 @@ Voice and illustrations are optional extras. Illustrations need a supported grap
 
 ## Is it open source?
 
-**Not fully.** The app is free to use, but its core is private. This repository holds the docs, file formats, examples and a small Python client, which are [openly licensed](LICENSING.md). The version 1 adventure format is [documented](docs/FILE-FORMATS.md); newer saves may use version 2, which is not covered yet.
+**Yes.** The app's source code is in this repository under the [GNU AGPL-3.0](LICENSE). You can read it, change it and share it, and if you distribute a modified version you must share its source too. The docs, file formats, examples and small Python client have [more permissive licenses](LICENSING.md). The version 1 adventure format is [documented](docs/FILE-FORMATS.md); newer saves may use version 2, which is not covered yet.
 
 ## Beta status
 

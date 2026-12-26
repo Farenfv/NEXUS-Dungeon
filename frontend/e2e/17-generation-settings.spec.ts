@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test'
+
+test('response length accepts exact values and a blank entry restores 160 without corrupting other settings', async ({ page }) => {
+  const models = await page.request.get('/api/models')
+  expect((await models.json()).models).toEqual(['fake-model'])
+  const response = await page.request.post('/api/adventures', { data: { title: `Length controls ${Date.now()}`, opening: 'A lantern lights the harbour.' } })
+  expect(response.ok()).toBeTruthy()
+  const adventure = await response.json()
+  await page.request.patch(`/api/adventures/${adventure.id}`, { data: { max_tokens: 1777, plot_essentials: 'Keep the harbour intact.' } })
+  await page.goto('/')
+  await page.locator('#app-navigation nav').getByText(adventure.title, { exact: true }).click()
+  await page.getByRole('button', { name: /Details/ }).click()
+  const panel = page.getByRole('complementary', { name: 'Adventure details' })
+  await panel.getByRole('button', { name: 'settings', exact: true }).click()
+  const tokens = panel.getByRole('spinbutton', { name: 'Response length (tokens)', exact: true })
+  await expect(tokens).toHaveValue('1777')
+  await tokens.fill('173')
+  await panel.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(panel.getByRole('status')).toContainText('Saved')
+  const saved = await page.request.get(`/api/adventures/${adventure.id}`)
+  expect((await saved.json()).max_tokens).toBe(173)
+  await tokens.fill('')
+  const resetSaved = page.waitForResponse((response) => response.url().endsWith(`/api/adventures/${adventure.id}`) && response.request().method() === 'PATCH')
+  await panel.getByRole('button', { name: 'Save', exact: true }).click()
+  expect((await resetSaved).ok()).toBeTruthy()
+  await expect(panel.getByRole('status')).toContainText('Saved')
+  const reset = await page.request.get(`/api/adventures/${adventure.id}`)
+  expect(await reset.json()).toMatchObject({ max_tokens: 160, plot_essentials: 'Keep the harbour intact.' })
+  await panel.getByRole('button', { name: 'Close panel', exact: true }).click()
+  await page.getByRole('button', { name: /Details/ }).click()
+  await panel.getByRole('button', { name: 'settings', exact: true }).click()
+  await expect(tokens).toHaveValue('160')
+})
+
+test('details saving prevents duplicate writes and preserves editable text after a failed save', async ({ page }) => {
+  const response = await page.request.post('/api/adventures', { data: { title: `Save recovery ${Date.now()}` } })
+  const adventure = await response.json()
+  await page.goto('/')
+  await page.locator('#app-navigation nav').getByText(adventure.title, { exact: true }).click()
+  await page.getByRole('button', { name: /Details/ }).click()
+  const panel = page.getByRole('complementary', { name: 'Adventure details' })
+  await panel.getByLabel('Plot essentials', { exact: true }).fill('This draft must survive a network error.')
+  let writes = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route(`**/api/adventures/${adventure.id}`, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue()
+    writes += 1
+    if (writes > 1) return route.continue()
+    await held
+    await route.fulfill({ status: 503, json: { detail: 'Synthetic save unavailable' } })
+  })
+  const save = panel.getByRole('button', { name: /^(Save|Saving…)$/, exact: true })
+  await save.click()
+  try {
+    await expect(save).toBeDisabled()
+    expect(writes).toBe(1)
+  } finally { release() }
+  await expect(panel.getByRole('status')).toContainText('Synthetic save unavailable')
+  await expect(panel.getByLabel('Plot essentials', { exact: true })).toHaveValue('This draft must survive a network error.')
+  await save.click()
+  await expect(panel.getByRole('status')).toContainText('Saved')
+  const saved = await page.request.get(`/api/adventures/${adventure.id}`)
+  expect((await saved.json()).plot_essentials).toBe('This draft must survive a network error.')
+})
