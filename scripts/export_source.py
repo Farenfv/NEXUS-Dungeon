@@ -257,6 +257,7 @@ frontend/src/components/adaptive/RpgResource.tsx
 frontend/src/components/adaptive/SceneProposal.tsx
 frontend/src/components/adaptive/WorldWorkspace.tsx
 frontend/src/components/adaptive/WorldEconomy.tsx
+frontend/src/components/adaptive/useWorldEconomy.ts
 frontend/src/components/adaptive/adaptive.css
 frontend/src/components/adaptive/commands.ts
 frontend/src/components/adaptive/experience-stage.css

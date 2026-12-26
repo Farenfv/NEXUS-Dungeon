@@ -63,6 +63,8 @@ class ExportSourceTests(unittest.TestCase):
             "frontend/src/components/narrative-passage.css",
             "frontend/src/components/narrativeStructure.ts",
             "frontend/src/components/adaptive/WorldWorkspace.tsx",
+            "frontend/src/components/adaptive/WorldEconomy.tsx",
+            "frontend/src/components/adaptive/useWorldEconomy.ts",
             "frontend/src/components/adaptive/RoleplayWorkspace.tsx",
             "frontend/src/components/adaptive/RpgWorkspace.tsx",
             "frontend/src/components/adaptive/rpg-workspace.css",
