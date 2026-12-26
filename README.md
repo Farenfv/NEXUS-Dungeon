@@ -6,8 +6,7 @@ Say what you do, and a local AI narrator tells you what happens next. Go back an
 
 **[Download for Windows 11](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.7/NEXUS-Dungeon-Setup.exe)** (beta, about 78 MB plus an AI model) · [Release notes](CHANGELOG.md) · [Ask a question](https://github.com/Farenfv/NEXUS-Dungeon/discussions)
 
-<!-- When the demo is recorded, save it as assets/demo.gif and replace the image below with it. -->
-![A story called The Lantern at Graywater open in NEXUS Dungeon, with Do, Say, Story and Ask input modes](assets/graywater.png)
+![Demo: typing an action, reading the reply, going back to try another choice, then returning to the first version](assets/demo.gif)
 
 ## Why play here
 
