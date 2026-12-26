@@ -1,33 +1,69 @@
 # NEXUS Dungeon
 
-**Your stories. Your characters. Your computer.**
+**AI text adventures that run on your own PC.** Free, private, and playable offline after setup.
 
-A free, local-first AI storytelling and character roleplay app for Windows.
+Say what you do, and a local AI narrator tells you what happens next. Go back and try a different choice, talk to characters, or write the story yourself. There is no NEXUS account, no subscription and no built-in telemetry.
 
-**[Download for Windows](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.7/NEXUS-Dungeon-Setup.exe)** · [SHA-256](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.7/NEXUS-Dungeon-Setup.exe.sha256) · [Release notes](CHANGELOG.md)
+**[Download for Windows 11](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.7/NEXUS-Dungeon-Setup.exe)** (beta, about 78 MB plus an AI model) · [Release notes](CHANGELOG.md) · [Ask a question](https://github.com/Farenfv/NEXUS-Dungeon/discussions)
 
-![NEXUS Dungeon wordmark in violet on charcoal](assets/nexus-banner.svg)
+<!-- When the demo is recorded, save it as assets/demo.gif and replace the image below with it. -->
+![A story called The Lantern at Graywater open in NEXUS Dungeon, with Do, Say, Story and Ask input modes](assets/graywater.png)
 
-![The Lantern at Graywater, a fictional adventure in the Windows reader](assets/graywater.png)
+## Why play here
 
-Play with a local narrator, return to saved adventures, and explore alternate branches without a hosted storytelling account. Your library stays on your computer in local play. Voice and illustrations are optional. [What stays local and what needs the internet →](docs/PRIVACY.md)
+- **Your stories stay with you.** With a local narrator, your adventures are written and saved on your computer. [What stays local and what goes online](docs/PRIVACY.md)
+- **Every choice can branch.** Return to an earlier passage and take the story somewhere else without losing the original.
+- **No terminal needed.** Setup checks your PC, suggests a model that should fit, and shows the download size before you confirm.
+- **Bring what you have.** Reuse models from Ollama, and import supported scenarios and character cards.
+- **Take your stories with you.** Export a full archive, or a readable Markdown or HTML copy.
 
-| Experience | What you do |
+## Start playing
+
+1. [Download Setup](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.7/NEXUS-Dungeon-Setup.exe) and run it.
+2. On the last screen, choose **Set up AI**, then **Install & optimize**.
+3. Choose **Play** and start an adventure.
+
+**Windows may warn you** because the installer isn't code-signed. Only download it from this repository. You can compare it with the [SHA-256 checksum](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.7/NEXUS-Dungeon-Setup.exe.sha256) to check the download. [Full install guide](docs/INSTALL-WINDOWS.md)
+
+## Will it run on my PC?
+
+You need Windows 11 (64-bit). A graphics card helps a lot but isn't required.
+
+| Your PC | What to expect |
 | --- | --- |
-| **Standard Adventure** | Explore, talk, and read in a novel-style workspace. |
-| **Character Roleplay** | Talk to a chosen character and revisit the conversation on its branch. |
-| **RPG Adventure** · experimental | Follow quests and manage scenario-defined stats and resources. |
-| **Story Co-writing** | Edit scenes and chapters, preview revisions, and export Markdown. |
-| **World Simulation** · experimental | Track factions, resources, and timelines, and advance the world explicitly. |
+| No dedicated graphics card | Small models on the CPU. They work, but stories can be less coherent. |
+| 8 GB graphics card | Small to mid-size models. |
+| 12 GB graphics card | Larger models, with more room for the story so far. |
+| 16 GB graphics card | The largest suggested models. These also need about 32 GB of system RAM. |
 
-### Get started
+These are starting points, not promises: the 8 GB, 12 GB and AMD paths haven't been fully tested. Starter models are about 0.4 to 4.7 GB, and the largest suggestions are about 17 GB. If the AI runtime, Ollama, isn't installed yet, it adds about 1.6 GB. [Hardware and download sizes](docs/HARDWARE.md)
 
-Already have a model? Open **Models** and choose **Install & optimize** under another available narrator. Enable **Check GitHub daily for narrator suggestions** to receive reviewed picks without reinstalling.
+## Five ways to play
 
-Run **Setup** and select **Set up AI** on the last screen. Review the recommended story model and download size, then choose **Install & optimize**. When setup finishes, select **Play**. No terminal or separate Python install is needed for the recommended path. Windows 11 x64 is the beta target. Model speed and download sizes vary: a CPU-capable **Low-end** option is available, and a supported GPU is recommended for larger models and illustrations. Setup is unsigned; Windows may warn you. [Windows setup](docs/INSTALL-WINDOWS.md) · [Hardware](docs/HARDWARE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+| Mode | What you do |
+| --- | --- |
+| **Standard Adventure** | Explore, talk and read in a novel-style view. |
+| **Character Roleplay** | Talk with a character you choose. |
+| **Story Co-writing** | Edit scenes and chapters, then export them. |
+| **RPG Adventure** (experimental) | Follow quests and track stats and resources. |
+| **World Simulation** (experimental) | Track factions and timelines as you advance the world. |
 
-This is a beta. Narrator quality and responsiveness depend on your model and hardware. RPG and World mechanics are experimental; automatic AI Dungeon browser integration is paused, but file imports work. [Known limitations](CHANGELOG.md#known-limitations)
+Voice and illustrations are optional extras. Illustrations need a supported graphics card and about 20 GB more.
 
-[Report a bug or request a feature](https://github.com/Farenfv/NEXUS-Dungeon/issues/new/choose) · [Discussions](https://github.com/Farenfv/NEXUS-Dungeon/discussions) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/ROADMAP.md) · [Security reports](SECURITY.md)
+## Is it open source?
 
-The application is **free to use, with a privately maintained proprietary core**. This repository contains [MIT-licensed schemas, examples and a reference client, plus CC BY 4.0 documentation](LICENSING.md). There is no blanket license on the app or branding.
+**Not fully.** The app is free to use, but its core is private. This repository holds the docs, file formats, examples and a small Python client, which are [openly licensed](LICENSING.md). The version 1 adventure format is [documented](docs/FILE-FORMATS.md); newer saves may use version 2, which is not covered yet.
+
+## Beta status
+
+Story quality and speed depend on your model and PC. In long stories, the first reply can take several minutes. Imported scripts don't run, and automatic AI Dungeon browsing is paused, though file imports work. [Known limitations](CHANGELOG.md#known-limitations)
+
+## Help shape it
+
+The most useful thing you can do is try it and say where you got stuck. Please don't post private stories or logs.
+
+- [Report a bug or request a feature](https://github.com/Farenfv/NEXUS-Dungeon/issues/new/choose)
+- [Share what you tried](https://github.com/Farenfv/NEXUS-Dungeon/discussions)
+- [Contribute docs or an original scenario](CONTRIBUTING.md)
+
+[Roadmap](docs/ROADMAP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security reports](SECURITY.md)
