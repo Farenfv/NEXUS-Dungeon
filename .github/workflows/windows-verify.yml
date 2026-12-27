@@ -20,6 +20,19 @@ jobs:
           }
           if ($failed) { Write-Error "Failed: $failed"; exit 1 }
       - run: python -B scripts/export_source.py --check
+  backend-and-client:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements-dev.txt
+      - run: npm ci
+        working-directory: backend/scripts/script-runtime
+      - run: python -E -m pytest
+        working-directory: backend
+      - run: python -m unittest discover -s clients/python
   frontend:
     runs-on: windows-latest
     steps:

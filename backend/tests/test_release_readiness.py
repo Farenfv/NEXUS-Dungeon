@@ -102,7 +102,10 @@ runpy.run_path(sys.argv[0], run_name='__main__')
     def test_windows_venv_redirector_listener_is_owned_only_with_exact_parent(self):
         launch = load_script('launch_nexus')
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            # The launcher canonicalizes its root before building process paths.
+            # Keep the synthetic listener metadata on that same resolved path;
+            # Windows CI may place its temp directory behind a path alias.
+            root = Path(directory).resolve()
             venv_py = root / 'backend/venv/Scripts/python.exe'
             venv_py.parent.mkdir(parents=True)
             venv_py.write_bytes(b'')
