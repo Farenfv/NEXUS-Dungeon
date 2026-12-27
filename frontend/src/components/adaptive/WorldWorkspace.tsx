@@ -8,7 +8,8 @@ import { clip } from './xpText'
 import { useBranchMemory } from './useBranchMemory'
 import { passageLabel } from './useBranchStatus'
 import { useSavedResource } from './useSavedResource'
-import { AdvanceEconomy, EconomyHistory, EconomyNotice, EconomyResources, useWorldEconomy, type SimulationMutation } from './WorldEconomy'
+import { AdvanceEconomy, EconomyHistory, EconomyNotice, EconomyResources } from './WorldEconomy'
+import { useWorldEconomy, type SimulationMutation } from './useWorldEconomy'
 import './world-workspace.css'
 
 const DURATIONS = ['1 hour', '1 day', '1 week'] as const
