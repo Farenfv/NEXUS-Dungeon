@@ -131,7 +131,7 @@ class ExportSourceTests(unittest.TestCase):
         self.assertEqual((self.output / path).read_bytes(), data.replace(old.encode(), b'    "comfy_dir": "",'))
 
     def test_binary_rename_and_modified_artwork_are_refused(self):
-        for name, data in (("README.md", b"\xff\x00"), ("frontend/src/assets/hero.png", b"not the reviewed art")):
+        for name, data in (("README.md", b"\xff\x00"), ("installer/SetupMark.png", b"not the reviewed art")):
             with self.subTest(name=name):
                 item = self.write(name, data)
                 result = self.run_cli("--preview", "--output", self.output)
