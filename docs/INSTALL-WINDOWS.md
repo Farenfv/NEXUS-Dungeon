@@ -37,6 +37,10 @@ In **Models**, enable **Check GitHub daily for narrator suggestions**. This opti
 
 The [NEXUS catalog](../narrators-v2.json) contains reviewed additions. New releases from model publishers appear after project review. The launcher filters suggestions on your PC using memory, GPU, storage and profile information. A list update never installs model weights or changes the selected narrator. First-run Setup uses models verified against hashes bundled with the installer. New Hugging Face repositories need installer support. Upgrade to beta 5 for RPBizkit v2 and Kerberos.
 
+## Get told about new versions
+
+From beta 8, the launcher asks whether to check GitHub daily for new versions. You can change this in **Advanced settings → Updates**. NEXUS shows a link to the download page and never installs an update by itself.
+
 ## Upgrade, move, or uninstall
 
 Close NEXUS before upgrading. Keep a backup or export of any irreplaceable library. Standard Setup uses the regular NEXUS library; it does not merge the separate Local Test library. Uninstall removes app files, not your adventures. Model and data folders are separate; only delete them deliberately after checking your backup. [Troubleshooting](TROUBLESHOOTING.md) · [Privacy and storage](PRIVACY.md)

@@ -301,7 +301,7 @@ def prepare_distribution_payload(payload: Path) -> None:
     """
     allowed_dirs = {'backend', 'frontend', 'scripts', 'runtime', 'desktop', 'notices'}
     allowed_top = {'license', 'license.md', 'license.txt', 'notice', 'build-info.json'}
-    first_party = {LAUNCHER.casefold(), *(name.casefold() for name in (*SOURCE_FILES, *LAUNCHER_WEB_FILES)),
+    first_party = {LAUNCHER.casefold(), LAUNCHER.casefold() + 'c', *(name.casefold() for name in (*SOURCE_FILES, *LAUNCHER_WEB_FILES)),
                    'scripts/windows_assets.json', 'scripts/windows_provision.py', 'scripts/comfy_setup.py',
                    'backend/scripts/configure_narrator.py'}
     allowed_subtrees = ('backend/app/', f'{MECHANICS}/', 'frontend/dist/', 'runtime/', 'desktop/', 'notices/')
@@ -327,11 +327,19 @@ def prepare_distribution_payload(payload: Path) -> None:
                 continue
             if key not in first_party and key not in allowed_top and not key.startswith(allowed_subtrees):
                 raise ValueError(f'Non-distribution file: {rel}')
-            if path.suffix.casefold() in debug_suffixes:
+            # pip's direct_url.json records the build PC's folder path, including the user name.
+            if path.suffix.casefold() in debug_suffixes or part == 'direct_url.json':
                 omit.append(path)
     # Do not modify any file if the audit discovers a private path.
     for path in omit:
         path.unlink()
+
+
+def compile_legacy_launcher(python: Path, payload: Path, env) -> None:
+    """Pinned shortcuts from versions before the open-source release start installed_nexus.pyc."""
+    run([python, '-I', '-B', '-c',
+         'import py_compile, sys; py_compile.compile(sys.argv[1], cfile=sys.argv[1] + "c", dfile=sys.argv[2], doraise=True, '
+         'invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)', payload / LAUNCHER, LAUNCHER], env)
 
 
 def stage_payload(root: Path, scratch: Path, cache: Path, launcher: Path, iscc: Path, env) -> Path:
@@ -350,6 +358,7 @@ def stage_payload(root: Path, scratch: Path, cache: Path, launcher: Path, iscc: 
             copy_file(root / rel, payload / rel)
 
     provision_python(cache, scratch, payload / 'runtime/python', payload / 'backend/requirements.txt', env)
+    compile_legacy_launcher(payload / 'runtime/python/python.exe', payload, env)
     node, npm = provision_node(cache, scratch, payload / 'runtime/node')
     node_env = dict(env, PATH=str(node.parent) + os.pathsep + env.get('PATH', ''))
     run([node, '--version'], node_env)

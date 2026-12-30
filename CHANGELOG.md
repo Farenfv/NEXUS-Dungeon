@@ -1,5 +1,16 @@
 # NEXUS Dungeon for Windows
 
+## v1.1.3-beta.8
+
+Windows build **1.1.3.12** can tell you when a new version is out.
+
+- The launcher asks once whether to check GitHub daily for new versions. If you say yes, the home screen shows a notice with a link to the download page. NEXUS never downloads or installs an update by itself.
+- Change your answer or check right away in **Advanced settings → Updates**. The check only looks up the latest version number on GitHub. [Privacy](docs/PRIVACY.md)
+- Your adventures, narrators and settings are unchanged. Setup can update earlier betas, and shortcuts pinned to the taskbar keep working.
+- Behind the scenes: [@Nrknhackall](https://github.com/Nrknhackall) contributed automatic tests on GitHub, tidier World Simulation code, safer benchmark folders and more complete source downloads. Thank you!
+
+Beta 7 can't check for updates, so install this version yourself. Close NEXUS, then run the Windows installer over your existing installation. The installer is unsigned. Compare its SHA-256 with the attached checksum before running it.
+
 ## v1.1.3-beta.7
 
 Windows build **1.1.3.11** improves long-story narration and memory.

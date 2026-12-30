@@ -138,9 +138,14 @@ end;
 function StopNexus: String;
 var
   ExitCode: Integer;
+  Arguments: String;
 begin
   Result := '';
-  if not Exec(ExpandConstant('{app}\{#Launcher}'), LauncherArguments('') + ' --stop',
+  Arguments := LauncherArguments('') + ' --stop';
+  // Versions before the open-source release installed only installed_nexus.pyc.
+  if not FileExists(ExpandConstant('{app}\scripts\installed_nexus.py')) then
+    StringChangeEx(Arguments, 'installed_nexus.py"', 'installed_nexus.pyc"', True);
+  if not Exec(ExpandConstant('{app}\{#Launcher}'), Arguments,
     ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ExitCode) then
     Result := 'Could not request a clean shutdown: ' + SysErrorMessage(ExitCode)
   else if ExitCode <> 0 then

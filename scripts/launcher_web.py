@@ -69,7 +69,7 @@ def group(key):
 # Actions that could start a provider, download, change models or launch NEXUS.
 PREVIEW_BLOCKED = {
     'play', 'stop_session', 'runtime_install', 'runtime_zip', 'voice_install', 'voice_local',
-    'catalog_update', 'models_download', 'models_import', 'models_configure_orion', 'models_default', 'models_remove', 'models_context',
+    'app_update', 'catalog_update', 'models_download', 'models_import', 'models_configure_orion', 'models_default', 'models_remove', 'models_context',
     'images_install', 'images_install_local', 'images_test', 'images_use', 'retry', 'recommended_install', 'recommended_gpu', 'semantic_install',
 }
 _BYTES = re.compile(r'\(([\d,]+) / ([\d,]+) bytes\)')
@@ -253,6 +253,8 @@ class LauncherController:
         self.recommended_job = None
         self.catalog_lock = threading.Lock()
         self.catalog_retry_after = 0
+        self.update_lock = threading.Lock()
+        self.update_retry_after = 0
         self.worker = None
         self.busy = False
         self.history = collections.deque(maxlen=20)
@@ -613,8 +615,23 @@ class LauncherController:
                 'can_play': can_play and not self.preview, 'play_blocker': 'Preview mode: Play is disabled.' if self.preview else blocker,
                 'runtime_archive_bytes': runtime.size,
                 'voice_estimate': list(self.voice_estimate) if self.voice_estimate else None,
-                'updates': {'configured': False, 'message': 'Updates: not configured. This build never checks online for updates.'},
+                'updates': self.updates(),
             }
+
+    def updates(self):
+        config, build = self._config(), self.build()
+        auto, checked = config.get('update_auto'), config.get('update_checked')
+        auto = auto if type(auto) is bool else None  # None: the player has not been asked yet.
+        available = None
+        if auto and build.get('channel') != 'development':
+            try:
+                release = self.provision.check_app_release(config.get('update_release'))
+                if self.provision.newer_version(release['version'], build.get('version')):
+                    available = release['name']
+            except ValueError:
+                pass
+        return {'auto': auto, 'checked': checked if type(checked) is int and checked > 0 else None,
+                'available': available, 'url': self.provision.APP_RELEASES_PAGE}
 
     def storage(self):
         config = self._config()
@@ -1106,6 +1123,32 @@ class LauncherController:
         except OSError as error:
             raise ActionError(f'Could not open the folder. Find it here: {row["path"]}', 500, str(error))
         return {'ok': True}
+
+    def act_app_update(self, params):
+        # Network access only after the player turns update checks on. Nothing is downloaded or installed.
+        enabled = params.get('enabled')
+        if 'enabled' in params and type(enabled) is not bool:
+            raise ActionError('Choose whether to check for new versions.')
+        with self.update_lock:
+            with self.lock:
+                if enabled is not None:
+                    self.nx.update_launcher(self.data, update_auto=enabled)
+                config = self.nx.passive_launcher_config(self.data)
+            if config.get('update_auto') is not True:
+                return {'ok': True}
+            now, last = int(time.time()), config.get('update_checked')
+            if enabled is None and not params.get('force') and (
+                    (type(last) is int and 0 <= now - last < 86400) or now < self.update_retry_after):
+                return {'ok': True}
+            try:
+                release = self.provision.fetch_app_release()
+                with self.lock:
+                    self.nx.update_launcher(self.data, update_release=release, update_checked=now)
+                self.update_retry_after = 0
+                return {'ok': True}
+            except (*self.nx.PASSIVE_ERRORS, RecursionError) as error:
+                self.update_retry_after = now + 1800
+                raise ActionError('Could not check for a new version. NEXUS still works offline.', 503) from error
 
     # Models ------------------------------------------------------------------
     def _provider(self, op, *, allow_provision=False):

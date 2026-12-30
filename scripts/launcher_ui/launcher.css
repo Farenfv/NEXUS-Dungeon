@@ -113,6 +113,7 @@ h2.section:first-child { margin-top: 0; }
   font-weight: 500; font-size: 13px; transition: background .15s, border-color .15s, transform .05s;
   white-space: nowrap;
 }
+a.btn { text-decoration: none; }
 .btn:hover:not(:disabled) { background: var(--raised-2); border-color: #3b3e52; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .42; cursor: not-allowed; }
@@ -366,6 +367,7 @@ pre.tech-pre {
 .offscreen { position: fixed; left: -9999px; top: 0; opacity: 0; }
 .callout .spacer { flex: 1; }
 .callout { align-items: center; margin-bottom: 14px; }
+.hero + .callout { margin-top: 14px; }
 
 .diag-row .badge { justify-self: start; }
 .view-head > .row { flex-wrap: nowrap; }

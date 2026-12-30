@@ -48,6 +48,9 @@ RPBIZKIT = 'hf.co/RicardoEstep/RPBizkit-Gemma4-v2-26B-A4B-GGUF:Q4_K_M'
 KERBEROS = 'hf.co/mradermacher/Kerberos-26B-A4B-GGUF:Q4_K_M'
 STORY_GGUF = (RPBIZKIT, KERBEROS, EPIGON, QWEN_HERETIC)
 STORY_FEED = 'https://raw.githubusercontent.com/Farenfv/NEXUS-Dungeon/main/narrators-v2.json'
+# Published version number for the optional update notice. The download page is fixed here, never read from the file.
+APP_RELEASE_FEED = 'https://raw.githubusercontent.com/Farenfv/NEXUS-Dungeon/main/latest-release.json'
+APP_RELEASES_PAGE = 'https://github.com/Farenfv/NEXUS-Dungeon/releases'
 STORY_CATALOG = {'revision': 2, 'models': [
     {'model': RPBIZKIT, 'label': 'RPBizkit v2 26B — fiction and character roleplay',
      'bytes': 17602428936, 'context': 32768, 'ram': 30, 'vram': 16, 'available': 8},
@@ -420,6 +423,36 @@ def fetch_story_catalog():
     if len(raw) > 12288:
         raise ValueError('Narrator catalog too large.')
     return check_story_catalog(json.loads(raw))
+
+
+def check_app_release(value):
+    """Only a version number and a short display name."""
+    if not isinstance(value, dict) or set(value) != {'version', 'name'}:
+        raise ValueError('Invalid release file.')
+    version, name = value['version'], value['name']
+    if not isinstance(version, str) or not re.fullmatch(r'\d{1,5}(\.\d{1,5}){3}', version, re.ASCII):
+        raise ValueError('Invalid release version.')
+    if not isinstance(name, str) or not name.isprintable() or not 1 <= len(name) <= 40:
+        raise ValueError('Invalid release name.')
+    return value
+
+
+def newer_version(candidate, installed):
+    def parts(value):
+        return tuple(int(part) for part in value.split('.'))
+    try:
+        return parts(candidate) > parts(installed)
+    except (AttributeError, ValueError):
+        return False
+
+
+def fetch_app_release():
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Redirect(False))
+    with opener.open(APP_RELEASE_FEED, timeout=5) as response:
+        raw = response.read(1025)
+    if len(raw) > 1024:
+        raise ValueError('Release file too large.')
+    return check_app_release(json.loads(raw))
 
 
 def story_choices(info, config):

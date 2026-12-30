@@ -363,6 +363,65 @@ const { chromium } = require('./frontend/node_modules/playwright');
                 self.assertFalse(config['catalog_auto'])
                 h.launcher.Services.assert_not_called()
 
+    def test_app_update_checks_only_after_opt_in_and_remembers_the_answer(self):
+        with harness() as h:
+            h.login()
+            h.controller.start_detect()
+            h.wait_idle()
+            h.controller._build = {'version': '1.1.3.9', 'build_id': 'fixture', 'channel': 'release'}
+            updates = lambda: h.request('GET', '/api/state')[2]['updates']
+            feed = {'version': '1.1.3.10', 'name': '1.1.3 beta 9'}
+            with patch.object(h.provision, 'fetch_app_release', return_value=feed) as fetch:
+                self.assertIsNone(updates()['auto'])
+                self.assertEqual(h.action('app_update')[0], 200)
+                self.assertEqual(h.action('app_update', force=True)[0], 200)
+                self.assertEqual(h.action('app_update', enabled='yes')[0], 400)
+                self.assertEqual(h.action('app_update', enabled=False)[0], 200)
+                fetch.assert_not_called()
+                self.assertIs(updates()['auto'], False)
+
+                self.assertEqual(h.action('app_update', enabled=True)[0], 200)
+                self.assertEqual(h.action('app_update')[0], 200)
+                fetch.assert_called_once()
+                self.assertEqual(updates()['available'], '1.1.3 beta 9')
+                self.assertEqual(updates()['url'], 'https://github.com/Farenfv/NEXUS-Dungeon/releases')
+
+                fetch.side_effect = OSError('offline')
+                self.assertEqual(h.action('app_update', force=True)[0], 503)
+                self.assertEqual(updates()['available'], '1.1.3 beta 9')
+
+                h.controller._build = {'version': '1.1.3.10', 'build_id': 'fixture', 'channel': 'release'}
+                self.assertIsNone(updates()['available'])
+                h.controller._build = {'version': '1.1.3', 'build_id': 'dev', 'channel': 'development'}
+                self.assertIsNone(updates()['available'])
+
+                h.controller._build = {'version': '1.1.3.9', 'build_id': 'fixture', 'channel': 'release'}
+                self.assertEqual(h.action('app_update', enabled=False)[0], 200)
+                self.assertIsNone(updates()['available'])
+                h.launcher.Services.assert_not_called()
+
+    def test_app_update_ignores_a_damaged_saved_release(self):
+        with harness() as h:
+            h.login()
+            h.launcher.update_launcher(h.controller.data, update_auto=True, update_checked='soon', update_release={'version': 5})
+            updates = h.request('GET', '/api/state')[2]['updates']
+            self.assertEqual((updates['auto'], updates['checked'], updates['available']), (True, None, None))
+
+    def test_app_release_file_is_strictly_validated(self):
+        import windows_provision as wp
+        published = json.loads((ROOT / 'latest-release.json').read_text(encoding='utf-8'))
+        self.assertEqual(wp.check_app_release(published), published)
+        for value in (None, [], {}, {'version': '1.2.3.4'}, {'version': '1.2.3', 'name': 'x'},
+                      {'version': '1.2.3.4', 'name': ''}, {'version': '1.2.3.4', 'name': 'x' * 41},
+                      {'version': '1.2.3.4', 'name': 'a\nb'}, {'version': 1, 'name': 'x'},
+                      {'version': '1.2.3.4\n', 'name': 'x'}, {'version': '1.2.3.4', 'name': 'x', 'url': 'https://example.com'}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                wp.check_app_release(value)
+        self.assertTrue(wp.newer_version('1.1.3.12', '1.1.3.9'))
+        self.assertFalse(wp.newer_version('1.1.3.12', '1.1.3.12'))
+        self.assertFalse(wp.newer_version('1.1.3.12', None))
+        self.assertFalse(wp.newer_version('1.1.3.12', 'unknown'))
+
     def test_curated_narrators_filter_by_hardware_and_validate_ids(self):
         import windows_provision as wp
         for vram, expected in ((0, wp.QWEN_HERETIC), (8, 'qwen3.5:4b'), (12, wp.EPIGON), (16, wp.RPBIZKIT)):
@@ -457,7 +516,7 @@ const { chromium } = require('./frontend/node_modules/playwright');
                         'can_play', 'play_blocker', 'updates', 'preview', 'session'):
                 self.assertIn(key, state)
             self.assertTrue(state['build']['build_id'])
-            self.assertFalse(state['updates']['configured'])
+            self.assertEqual((state['updates']['auto'], state['updates']['checked'], state['updates']['available']), (None, None, None))
             self.assertEqual([c['key'] for c in state['components']],
                              ['app', 'webview', 'runtime', 'narrator', 'semantic', 'comfyui', 'illustrations', 'voice'])
             states = {c['key']: c['state'] for c in state['components']}

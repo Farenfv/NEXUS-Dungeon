@@ -331,6 +331,7 @@ installer/NexusDesktop.cs
 installer/SetupPanel.png
 installer/SetupMark.png
 installer/THIRD-PARTY-NOTICES.txt
+latest-release.json
 scripts/Enable-Phone-Access.ps1
 scripts/audit_restrictions.py
 scripts/build_release.py

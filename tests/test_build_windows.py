@@ -119,6 +119,24 @@ class PayloadTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Non-distribution file'):
                 prepare_distribution_payload(payload)
 
+    def test_updates_from_versions_with_a_compiled_launcher(self):
+        import os
+        import subprocess
+        from build_windows import LAUNCHER, compile_legacy_launcher, prepare_distribution_payload
+
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = Path(tmp)
+            (payload / LAUNCHER).parent.mkdir(parents=True)
+            (payload / LAUNCHER).write_text('import sys; print(sys.argv[1])', encoding='ascii')
+            compile_legacy_launcher(Path(sys.executable), payload, dict(os.environ))
+            prepare_distribution_payload(payload)
+            legacy = payload / (LAUNCHER + 'c')
+            self.assertNotIn(os.fsencode(payload.name), legacy.read_bytes())
+            self.assertEqual(subprocess.check_output([sys.executable, legacy, '--stop'], text=True).strip(), '--stop')
+        setup = (Path(__file__).resolve().parents[1] / 'installer/NEXUS-Dungeon.iss').read_text(encoding='utf-8')
+        stop = setup.split('function StopNexus', 1)[1].split('end;', 1)[0]
+        self.assertIn('installed_nexus.pyc', stop)
+
     def test_distribution_removes_debug_artifacts_but_keeps_runtime_and_notices(self):
         from build_windows import prepare_distribution_payload
 
@@ -127,6 +145,7 @@ class PayloadTests(unittest.TestCase):
             keep = ('frontend/dist/assets/app.js', 'backend/app/main.py',
                     'runtime/python/LICENSE.txt', 'notices/Frontend-npm.txt')
             artifacts = ('frontend/dist/assets/app.js.map', 'runtime/python/helper.PDB',
+                         'runtime/python/Lib/site-packages/dep.dist-info/direct_url.json',
                          'backend/scripts/script-runtime/node_modules/dep/foo.d.ts.map')
             for item in (*keep, *artifacts):
                 path = payload / item

@@ -211,6 +211,24 @@ function guidance() {
   </section>`;
 }
 
+function updateNotice() {
+  const u = S.state.updates;
+  if (S.state.preview) return '';
+  if (u.available) return `<div class="callout violet"><span>NEXUS ${esc(u.available)} is available. Your adventures are kept when you update.</span><span class="spacer"></span>
+    <a class="btn small primary" href="${attr(u.url)}" target="_blank" rel="noreferrer">Get the update</a></div>`;
+  if (u.auto === null) return `<div class="callout"><span>Check GitHub once a day for new versions of NEXUS? Your stories are never sent.</span><span class="spacer"></span>
+    <button class="btn small" type="button" data-act="updates_off">No thanks</button><button class="btn small primary" type="button" data-act="updates_on">Yes, check</button></div>`;
+  return '';
+}
+
+function updateStatus() {
+  const u = S.state.updates;
+  if (S.updateChecking) return 'Checking for updates…';
+  if (u.available) return `Update available: ${u.available}`;
+  if (!u.auto) return 'Update checks are off';
+  return u.checked ? 'No newer version found' : 'Not checked yet';
+}
+
 // ----- views ------------------------------------------------------------------
 function viewHome() {
   const st = S.state;
@@ -267,6 +285,7 @@ function viewHome() {
     </div>
   </section>
   ${st.notice ? `<div class="callout ${attr(st.notice.tone)}">${esc(st.notice.text)}</div>` : ''}
+  ${updateNotice()}
   ${mini}
   ${setupOffer()}
   <div class="strip">${cards.map((c) => `
@@ -465,9 +484,12 @@ function viewSettings() {
       <section class="card"><h3>Starter narrator for a fresh setup</h3><p class="detail">Used by Play only when no local narrator is available. Installed models are always reused first.</p>
         <div class="field"><select class="input" id="starter"${dis(lock || !st.starter.choices.length)}>${st.starter.choices.map((c) => `<option value="${attr(c.label)}"${c.label === st.starter.selected ? ' selected' : ''}>${esc(c.label)} — ~${fmtBytes(c.bytes)}${c.recommended ? ' (recommended)' : ''}</option>`).join('') || '<option>No starter offered for this profile</option>'}</select></div></section>
       <section class="card"><h3>Model source</h3><p class="detail">Choose an existing Ollama server or folder.</p><div class="actions"><button class="btn small" type="button" data-nav="models">Open Models</button></div></section>
-      <section class="card"><h3>Updates</h3><p class="detail">${esc(st.updates.message)}</p><p class="detail">Install newer versions with a NEXUS Setup you trust. Your adventures are kept.</p></section>
+      <section class="card"><h3>Updates</h3><p class="detail">${esc(updateStatus())}${st.updates.auto && st.updates.checked ? ` · Last checked ${esc(new Date(st.updates.checked * 1000).toLocaleDateString())}` : ''}</p>
+        <label><input type="checkbox" id="update-auto"${st.updates.auto ? ' checked' : ''}${dis(S.updateChecking || st.preview)}> Check GitHub daily for new versions</label>
+        <p class="detail">NEXUS only tells you. It never downloads or installs an update by itself.</p>
+        <div class="actions"><button class="btn small" type="button" data-act="updates_check"${dis(!st.updates.auto || S.updateChecking || st.preview)}>Check now</button><a class="btn small" href="${attr(st.updates.url)}" target="_blank" rel="noreferrer">Open releases page</a></div></section>
       <section class="card"><h3>Classic launcher</h3><p class="detail">The previous launcher is still available: start NEXUS with <span class="mono nowrap">--classic-launcher</span>. It opens automatically if WebView2 is missing.</p></section>
-      <section class="card"><h3>Privacy</h3><p class="detail">This launcher only talks to services on 127.0.0.1. Downloads you start go to their pinned official sources.</p></section>
+      <section class="card"><h3>Privacy</h3><p class="detail">This launcher talks to services on 127.0.0.1. It contacts GitHub for new versions or narrator suggestions only if you turn those checks on. Downloads you start go to their pinned official sources.</p></section>
     </div>`;
 }
 
@@ -501,7 +523,7 @@ function render(force = false) {
   S.sig = sig;
   $('#build-version').textContent = st.build.version || '—';
   $('#build-id').textContent = st.build.build_id || 'dev';
-  $('#updates-line').textContent = 'Updates: not configured';
+  $('#updates-line').textContent = updateStatus();
   $('#preview-banner').hidden = !st.preview;
   $('#badge-downloads').hidden = !running() || st.operation.action === 'recheck';
   $('#badge-components').hidden = !st.components.some((c) => c.tone === 'bad');
@@ -512,6 +534,15 @@ function render(force = false) {
   for (const d of view.querySelectorAll('details[data-key]')) if (open.has(d.dataset.key)) d.open = true;
   for (const i of view.querySelectorAll('[data-w]')) if (i.dataset.w !== '') i.style.width = `${i.dataset.w}%`;
   view.scrollTop = scroll;
+}
+
+async function checkUpdates(params = {}) {
+  if (S.updateChecking || S.state.preview) return;
+  S.updateChecking = true;
+  render(true);
+  try { await act('app_update', params); }
+  catch (e) { if (Object.keys(params).length) toast(e.message, 'bad'); } // Stay quiet when a daily check fails offline.
+  finally { S.updateChecking = false; await refresh(true); }
 }
 
 async function checkCatalog(params = {}) {
@@ -722,6 +753,9 @@ const HANDLERS = {
   async skip(el) { await run('skip', { component: el.dataset.component }); },
   async unskip(el) { await run('unskip', { component: el.dataset.component }); },
   async retry(el) { await run('retry', { component: el.dataset.component }); },
+  async updates_on() { await checkUpdates({ enabled: true }); },
+  async updates_off() { await checkUpdates({ enabled: false }); },
+  async updates_check() { await checkUpdates({ force: true }); },
   async recheck() { await run('recheck'); },
   async stop_session() { if (await confirmBox('Stop NEXUS', para('Close the reader and stop local services? Your adventures are saved.'), 'Stop', 'primary')) await run('stop_session'); },
   async show_reader() { await run('show_reader'); },
@@ -864,8 +898,9 @@ document.addEventListener('click', async (ev) => {
 });
 document.addEventListener('change', async (ev) => {
   if (ev.target.id === 'catalog-auto') await checkCatalog({enabled: ev.target.checked});
+  if (ev.target.id === 'update-auto') await checkUpdates({ enabled: ev.target.checked });
   if (ev.target.id === 'starter') { await run('select_starter', { label: ev.target.value }); ev.target.blur(); }
   if (ev.target.id === 'setup-gpu') { await run('recommended_gpu', { gpu: ev.target.value }); ev.target.blur(); }
 });
 
-refresh(true).then(schedule);
+refresh(true).then(() => { schedule(); if (S.state?.updates.auto) checkUpdates(); });
