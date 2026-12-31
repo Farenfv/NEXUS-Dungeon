@@ -405,7 +405,8 @@ with TestClient(app) as client:
     client.post(f"/api/adventures/{aid}/actions", json={"action_type":"do","content":"look"},
                 headers={"Idempotency-Key":"crash"})
 '''
-    died = subprocess.run([sys.executable, "-E", "-c", crash], env=env, text=True, capture_output=True, timeout=10)
+    # Each run starts the whole app, which can take over 10 seconds on a busy PC.
+    died = subprocess.run([sys.executable, "-E", "-c", crash], env=env, text=True, capture_output=True, timeout=60)
     assert died.returncode == 23, died.stderr
     aid = json.loads(died.stdout.strip().splitlines()[-1])["aid"]
     recover = '''
@@ -429,7 +430,7 @@ with TestClient(app) as client:
     print(json.dumps({"saved":saved,"path":path,"replay":replay.text}), flush=True)
 '''
     restarted = subprocess.run([sys.executable, "-E", "-c", recover, aid], env=env, text=True,
-                               capture_output=True, timeout=10)
+                               capture_output=True, timeout=60)
     assert restarted.returncode == 0, restarted.stderr
     result = json.loads(restarted.stdout.strip().splitlines()[-1])
     assert result["saved"]["status"] == "interrupted"

@@ -1,6 +1,8 @@
 import json
 import os
+import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import generation, memory  # noqa: E402
 from app.adapters.base import ModelAdapter  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import ImageAsset  # noqa: E402
 
 
 class FakeAdapter(ModelAdapter):
@@ -88,8 +91,19 @@ def _no_real_comfy(monkeypatch):
     monkeypatch.setattr(images, "Comfy", _OfflineComfy)
 
 
+def _drop_unfinished_images():
+    """All tests share one database, and the image worker resumes unfinished
+    jobs at startup. Without this, a picture left by an earlier test runs
+    ahead of the current test's own job."""
+    with closing(sqlite3.connect(os.environ["NEXUS_DB_PATH"])) as db, db:
+        table = ImageAsset.__tablename__
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone():
+            db.execute(f"DELETE FROM {table} WHERE status IN ('queued', 'prompting', 'waiting_gpu', 'rendering')")
+
+
 @pytest.fixture()
 def client(fake):
+    _drop_unfinished_images()
     with TestClient(app) as c:
         c.wait_memory = lambda: c.portal.call(memory.wait_idle)
         yield c
