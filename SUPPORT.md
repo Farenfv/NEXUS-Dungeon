@@ -1,7 +1,7 @@
 # Support
 
 - Start with [Windows setup](docs/INSTALL-WINDOWS.md), [troubleshooting](docs/TROUBLESHOOTING.md), or the [file format guide](docs/FILE-FORMATS.md).
-- Once repository Issues are available, use **Bug report** for a reproducible problem and **Feature request** for a change you want. Search for an existing report first. Use the [beta feedback guide](BETA-FEEDBACK.md) for broader impressions once Discussions is available.
+- In [Issues](https://github.com/Farenfv/NEXUS-Dungeon/issues/new/choose), use **Bug report** for a reproducible problem and **Feature request** for a change you want. Search for an existing report first. Share broader impressions in [Discussions](https://github.com/Farenfv/NEXUS-Dungeon/discussions); the [beta feedback guide](BETA-FEEDBACK.md) suggests what to include.
 - For a report involving security or exposure of private data, use [private reporting guidance](SECURITY.md). Neither Issues nor Discussions is private.
 
 ## Copyable diagnostic worksheet
