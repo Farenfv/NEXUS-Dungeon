@@ -1,3 +1,5 @@
+![NEXUS Dungeon. A lantern on a midnight river.](assets/crossing-header.png)
+
 # NEXUS Dungeon
 
 **AI text adventures that run on your own PC.** Free, private, and playable offline after setup.
@@ -6,7 +8,19 @@ Say what you do, and a local AI narrator tells you what happens next. Go back an
 
 **[Download for Windows 11](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.9/NEXUS-Dungeon-Setup.exe)** (beta, about 78 MB plus an AI model) · [Release notes](CHANGELOG.md) · [Ask a question](https://github.com/Farenfv/NEXUS-Dungeon/discussions)
 
-![Demo: typing an action, reading the reply, going back to try another choice, then returning to the first version](assets/demo.gif)
+## What would you do?
+
+> “One coin to cross,” the ferryman says.
+>
+> All you have is a letter addressed to him.
+>
+> You buried him yesterday.
+
+![Gameplay showing two answers and a switch back to the first branch. Waiting times shortened.](assets/crossing-demo.gif)
+
+[Watch 45 seconds of gameplay](assets/the-last-crossing.mp4) · [Download the playable adventure](https://raw.githubusercontent.com/Farenfv/NEXUS-Dungeon/main/assets/the-last-crossing.nexus.zip) · [Read the transcript](assets/the-last-crossing.txt)
+
+Use **Import adventure** with the sample ZIP. Try a different move and keep both versions. The demo uses RPBizkit v2 26B locally, with waiting times shortened. The sample includes its own illustration and earlier versions of the two branches. For adults aged 18 and up.
 
 ## Why play here
 
@@ -37,6 +51,8 @@ You need Windows 11 (64-bit). A graphics card helps a lot but isn't required.
 
 These are starting points, not promises: the 8 GB, 12 GB and AMD paths haven't been fully tested. Starter models are about 0.4 to 4.7 GB, and the largest suggestions are about 17 GB. If the AI runtime, Ollama, isn't installed yet, it adds about 1.6 GB. [Hardware and download sizes](docs/HARDWARE.md)
 
+[Compare model sizes and see the two recorded turn times](docs/PLAYTEST.md)
+
 ## Five ways to play
 
 | Mode | What you do |
@@ -59,10 +75,16 @@ Story quality and speed depend on your model and PC. In long stories, the first 
 
 ## Help shape it
 
-The most useful thing you can do is try it and say where you got stuck. Please don't post private stories or logs.
+Did you get to your first reply? Tell us which step slowed you down. One sentence helps. Please keep private stories and logs off GitHub.
+
+If you want to find NEXUS again, **star this repository**. If you’re ready to build, pick [one starter task](https://github.com/Farenfv/NEXUS-Dungeon/labels/good%20first%20issue).
 
 - [Report a bug or request a feature](https://github.com/Farenfv/NEXUS-Dungeon/issues/new/choose)
-- [Share what you tried](https://github.com/Farenfv/NEXUS-Dungeon/discussions)
+- [Share model speed and setup results](https://github.com/Farenfv/NEXUS-Dungeon/discussions/13)
 - [Contribute docs or an original scenario](CONTRIBUTING.md)
 
-[Roadmap](docs/ROADMAP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security reports](SECURITY.md)
+[Beta priorities](docs/BETA-PRIORITIES.md) · [Roadmap](docs/ROADMAP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security reports](SECURITY.md)
+
+## Community credits
+
+Thanks to [Nrknhackall](https://github.com/Nrknhackall) for Windows checks, frontend cleanup, benchmark improvements and contributor setup fixes. See the [merged contributions](https://github.com/Farenfv/NEXUS-Dungeon/pulls?q=is%3Apr+is%3Amerged) for the work behind each change.

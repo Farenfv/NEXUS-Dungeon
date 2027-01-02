@@ -6,6 +6,13 @@ Pull requests are welcome for the app, documentation, the reference client, sche
 
 Run `python -m unittest discover -s clients/python -v` for client changes. See the [file format guide](docs/FILE-FORMATS.md) and [component licenses](LICENSING.md).
 
+## Your first contribution
+
+- **Playtesters** can start with [one two-turn example](docs/PLAYTEST.md). Tell us about a failed step even if you never reached the story.
+- **Writers** can submit a short original scene, two possible actions and a note about what should stay consistent. Use a made-up setting.
+- **Translators** can propose a single setup guide. Preserve the button labels players see in the app and include a short review note.
+- **Developers** can choose a [good first issue](https://github.com/Farenfv/NEXUS-Dungeon/labels/good%20first%20issue). Check for existing pull requests first. Include the command and result for the area you changed.
+
 ## Working on the app
 
 You need Windows 11, Python 3.12 and Node.js.
