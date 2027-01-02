@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import case, delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import scene_presence
 from .continuity import decision_section, evidence_in_source, numeric_terms, resolution_evidence
 from .db import SessionLocal, drain_io
 from .context_budget import (
@@ -53,7 +54,7 @@ from .prompting import (
     world_section,
 )
 from .schemas import ContextReport, ContextSection, StoryState
-from .story import StoryTree
+from .story import load_path
 
 log = logging.getLogger("nexus.memory")
 
@@ -428,6 +429,18 @@ def _source_slice(content: str, start: int, end: int) -> str:
     return ("…" if start else "") + content[start:end] + ("…" if end < len(content) else "")
 
 
+def _recall_source(message, excerpt):
+    # Historical search returns raw passage text, without the original chat
+    # role. Keep a question or an attempted action distinct from an outcome.
+    if message.role == "user":
+        label = {"do": "Player Do (check narration for outcome)",
+                 "say": "Player speech (claims may be unconfirmed)",
+                 "story": "Player STORY (canon at that point)"}.get(message.action_type)
+        if label:
+            return f"{label}: {excerpt}"
+    return excerpt
+
+
 _RELATIVE_EVENT = re.compile(
     r"\b(?:what (?:happened|came)|what did (?:i|we|you) do) "
     r"(?:(?:right|just|immediately) )?(before|after)\s+(.{3,400})", re.I)
@@ -492,6 +505,7 @@ class BuiltContext:
     report: ContextReport | None
     summaries_used: set[str] = field(default_factory=set)
     snapshot: StateSnapshot | None = None
+    recent_count: int = 0
 
 
 def _fit_prompt(adv, path, recent, characters, picked_world, state, sum_texts, rec_texts,
@@ -520,12 +534,12 @@ def _fit_prompt(adv, path, recent, characters, picked_world, state, sum_texts, r
                               recalled=rec_texts, adult_mode=adult_mode, section_overrides=overrides,
                               history_overrides=history_overrides)
 
-    latest_user = next((m for m in reversed(path) if m.role == "user"), None)
-    # A summary may straddle the tentative history boundary, but must never
-    # replace the newest player action.
-    if latest_user is not None and latest_user not in recent:
-        index = path.index(latest_user)
-        recent = path[index:]
+    # On Continue a long-ago user turn is history, not a mandatory new
+    # action. Pulling it back can undo the anchored window and evict the
+    # latest narration (or turn the old action into the final user role).
+    latest_user = path[-1] if path and path[-1].role == "user" else None
+    if path and not recent:
+        recent = path[-1:]
     messages = render(recent, blocks)
     if counter(messages) <= budget:
         return messages, recent, blocks, history_overrides
@@ -559,12 +573,7 @@ def _fit_prompt(adv, path, recent, characters, picked_world, state, sum_texts, r
 
     # Under pressure distribute room rather than letting one oversized field
     # starve all other canon. In an ordinary window none of this path runs.
-    if blocks["decisions"]:
-        fitted["decisions"] = blocks["decisions"]
-        if counter(render(kept, fitted)) > min(budget, counter(mandatory) + int(budget * .14)):
-            fitted["decisions"] = ""
-    add_block("state", .14)
-    add_block("pacing", .03)
+    # Keep the actual ending before optional notes can crowd it out.
     newest_ai = next((m for m in reversed(recent) if m.role == "ai"), None)
     if newest_ai is not None:
         kept.append(newest_ai)
@@ -578,6 +587,13 @@ def _fit_prompt(adv, path, recent, characters, picked_world, state, sum_texts, r
         history_overrides[newest_ai.id] = shorten_to_fit(newest_ai.content, fits_history, tail=True)
         if not history_overrides[newest_ai.id]:
             kept.remove(newest_ai)
+    if blocks["decisions"]:
+        before = counter(render(kept, fitted))
+        fitted["decisions"] = blocks["decisions"]
+        if counter(render(kept, fitted)) > min(budget, before + int(budget * .14)):
+            fitted["decisions"] = ""
+    add_block("state", .14)
+    add_block("pacing", .03)
     add_block("essentials", .24)
     add_block("characters", .16)
     add_block("people", .10)
@@ -714,6 +730,7 @@ async def build_context(
     retry_canon: list[dict] | None = None,
     question: str = "",
     inspect_context: bool = True,
+    prefix_only: bool = False,
 ) -> BuiltContext:
     counter = token_counter or TokenCounter()
     characters = visible_characters(characters, path)
@@ -755,8 +772,8 @@ async def build_context(
     min_recent_tokens = sum(msg_tokens(m) for m in path[min_start:])
 
     # Layer 3 — state
-    snap = await nearest_snapshot(session, adv.id, path)
-    state = dict(snap.state) if snap else None
+    snap = scene_snapshot(adv, path, characters, await nearest_snapshot(session, adv.id, path))
+    state = {k: v for k, v in snap.state.items() if k != "_history"} if snap else None
     stale_fields = set()
     if state is not None and snap is not None:
         # A snapshot describes its own passage, not a later scene when
@@ -771,6 +788,12 @@ async def build_context(
                 break
     if state is not None:
         state = relevant_state(state, " ".join(msg.content for msg in path[-KEYWORD_SCAN_WINDOW:]))
+        # An old destination must not place someone offscreen after a
+        # confirmed return. Keep the snapshot intact for undo and inspection.
+        if state.get("present") and isinstance(state.get("whereabouts"), dict):
+            here = {str(name).strip().casefold() for name in state["present"]}
+            state["whereabouts"] = {k: v for k, v in state["whereabouts"].items()
+                                    if k.strip().casefold() not in here}
     state_text = state_section(state)
     cap = int(budget * STATE_FRAC)
     # Over budget: drop the oldest key events, then the oldest facts. Open
@@ -849,20 +872,21 @@ async def build_context(
     rec_texts: list[str] = []
     recall_evidence = []  # kept one-to-one with the rendered excerpts
     recall_diagnostics = {"status": "not_requested", "recall_mode": "lexical_alias_concept"}
-    last_user = question or next((m.content for m in reversed(path) if m.role == "user"), "")
+    # Continue has no new user message. Replaying an old question here can
+    # promote its own wording to evidence and rerun a whole-history search.
+    live_request = question or (path[-1].content if path and path[-1].role == "user" else "")
     # Exclude the question being dispatched from its own historical evidence.
     source_path = path if question or not path or path[-1].role != "user" else path[:-1]
     from .recall import _terms as recall_terms, _tokens as recall_tokens, quoted_phrases
-    relative = _RELATIVE_EVENT.search(last_user)
-    topic_id, topic = _referent_hint(source_path, last_user) if not relative else (None, "")
-    explicit_lookup = bool(relative or quoted_phrases(last_user) or _PLAYER_ORDINAL.search(last_user)
-                           or _OPENING.search(last_user) or _HISTORY_REQUEST.search(last_user) or topic)
+    relative = _RELATIVE_EVENT.search(live_request)
+    topic_id, topic = _referent_hint(source_path, live_request) if not relative else (None, "")
+    explicit_lookup = bool(relative or quoted_phrases(live_request) or _PLAYER_ORDINAL.search(live_request)
+                           or _OPENING.search(live_request) or _HISTORY_REQUEST.search(live_request) or topic)
     positions = {m.id: i for i, m in enumerate(source_path)}
     seen = set()
     # A priority is not permission to dump every pin. Use the actual request
     # (not the prior narration as a fallback) and score the selected text,
     # never the full source when the player only marked an excerpt.
-    live_request = question or (path[-1].content if path and path[-1].role == 'user' else '')
     pin_query = (f"{live_request} {topic}" if topic else live_request) if live_request else ""
     query_terms = set(recall_terms(pin_query))
     scene_start = scene_observation_start(path)
@@ -887,11 +911,11 @@ async def build_context(
         rec_texts.append(excerpt)
         recall_evidence.append(provenance)
 
-    specific = character_dialogue_recall(source_path, characters, last_user)
-    visit = location_visit_recall(source_path, last_user)
+    specific = character_dialogue_recall(source_path, characters, live_request)
+    visit = location_visit_recall(source_path, live_request)
     for msg, excerpt in (specific or []) + ([visit] if visit else []):
         add_recall(msg, excerpt, _path_evidence(msg, positions[msg.id], excerpt.split(": ", 1)[0]))
-    for m, excerpt in ordinal_recall(source_path, last_user) if not specific else []:
+    for m, excerpt in ordinal_recall(source_path, live_request) if not specific else []:
         add_recall(m, excerpt, _path_evidence(m, positions[m.id], excerpt.split(" (original", 1)[0]))
     retained_observations = set()
     for _, pin in matching_pins[:2]:
@@ -914,10 +938,19 @@ async def build_context(
             recall_end -= 1
             near += msg_tokens(path[recall_end])
     recall_end = len(source_path) if explicit_lookup else min(len(source_path), recall_end)
-    if recall_end:
+    # Bookkeeping replaces the last user message wholesale. The semantic
+    # lookup would be thrown away before the tracker sees it.
+    if recall_end and not prefix_only:
         last_ai = next((m.content for m in reversed(path) if m.role == "ai"), "")
-        query = relative[2].rstrip("?.! ") if relative else last_user
-        queries = [query] if relative else [topic, query] if topic else [query, last_ai[:300]]
+        query = relative[2].rstrip("?.! ") if relative else live_request
+        # Follow the end of the active scene, especially on a long Continue.
+        scene = last_ai[-480:].strip()
+        if relative:
+            queries = [query]
+        elif topic:
+            queries = [topic, query]
+        else:
+            queries = [query, scene] if query else [scene]
         eligible = {m.id: i for i, m in enumerate(path[:recall_end]) if m.id != topic_id}
         from .semantic_recall import hybrid_recall_with_evidence as recall_with_evidence
         evidence = await recall_with_evidence(session, adv.id, queries, eligible, RECALL_LIMIT,
@@ -926,7 +959,7 @@ async def build_context(
                                               semantic_query=f"{query}\n{topic}" if topic and not relative else None)
         for rank, evidence_record in enumerate(evidence):
             m = evidence_record.message
-            excerpt = _excerpt(m, f"{query} {topic}" if topic else query)
+            excerpt = _recall_source(m, _excerpt(m, f"{query} {topic}" if topic else query or scene))
             if relative and rank == 0:
                 excerpt = "Possible event anchor (passage order, not proof of exact timing): " + excerpt
             add_recall(m, excerpt, evidence_record.as_dict())
@@ -938,11 +971,11 @@ async def build_context(
                     excerpt_start = max(0, len(adjacent.content) - 480) if direction == "before" else 0
                     verbatim = _source_slice(adjacent.content, excerpt_start, excerpt_start + 480)
                     reason = f"adjacent passage {direction} the candidate anchor in branch order"
-                    add_recall(adjacent, f"{reason.capitalize()}: {verbatim}",
+                    add_recall(adjacent, f"{reason.capitalize()}: {_recall_source(adjacent, verbatim)}",
                                _path_evidence(adjacent, index, reason))
 
     recent = path[start:]
-    observed = observation_reference(path, " ".join([last_user, *(m.content for m in path[-3:])]),
+    observed = observation_reference(path, " ".join([live_request, *(m.content for m in path[-3:])]),
                                      prioritized=retained_observations, scene_start=scene_start)
     msgs, recent, blocks, history_overrides = _fit_prompt(
         adv, path, recent, characters, picked_world, state, sum_texts, rec_texts,
@@ -967,6 +1000,8 @@ async def build_context(
 
     # Reuse the exact fitted prefix and budgets. Focus may spend unused room,
     # but never shrinks old history, required instructions or other sections.
+    if prefix_only:
+        return BuiltContext(messages=msgs, report=None, snapshot=snap, recent_count=len(recent))
     baseline_state = blocks['state']
     focus, other_state, focus_sources = _experience_focus(
         adv.effective_experience, state, source_path, live_request, msgs, baseline_state)
@@ -987,6 +1022,7 @@ async def build_context(
     # live action when a long reference separates them, using only spare room.
     latest = source_path[-1] if source_path else None
     exchange = ""
+    evidence, scene_text = [], ""
     if (latest and latest.role == "ai" and latest in recent and not question
             and (len(msgs[-1]["content"]) - len(live_request) > 1200 or len(recent) > 16)):
         text = history_overrides.get(latest.id, latest.content).strip()
@@ -994,8 +1030,11 @@ async def build_context(
             tail = text[-720:]
             if len(text) > len(tail):
                 tail = "…" + tail.partition(" ")[2] if " " in tail else "…" + tail
+            direction = ("Respond directly to the new action or question." if live_request else
+                         "Follow through on the last unfinished action or line of dialogue. "
+                         "Earlier player inputs have already been addressed.")
             excerpt = ("## Last narration (already happened)\n" + json.dumps(tail, ensure_ascii=False)
-                       + "\nStart AFTER this passage. Respond directly to the new action or question. "
+                       + "\nStart AFTER this passage. " + direction + " "
                        "Keep the resulting positions, possessions, relationships and promises consistent. "
                        "Recent events supersede older tracking. Player corrections take priority.")
             trial = build_messages(adv, recent, characters, picked_world, state=state, summaries=sum_texts,
@@ -1007,11 +1046,24 @@ async def build_context(
             if trial[:-1] == msgs[:-1] and counter(trial) + needed <= adv.context_tokens:
                 msgs, exchange = trial, excerpt
                 framing_reserve, reserve, budget = framing, needed, adv.context_tokens - needed
+                from .continuity import scene_evidence
+                related = scene_evidence(source_path, live_request, skip=seen)
+                if related:
+                    past = ("## Earlier scene evidence (oldest first, later changes win)\n"
+                            + json.dumps([s for _, s in related], ensure_ascii=False)
+                            + "\nKeep claims attributed. Check for later transfers, departures and resolved commitments.")
+                    candidate = [*msgs[:-1], {**msgs[-1], "content": msgs[-1]["content"].replace(
+                        excerpt, past + "\n\n" + excerpt, 1)}]
+                    framing = REPLY_SAFETY + counter.finish_overhead(candidate)
+                    needed = adv.max_tokens + SENTENCE_FINISH_TOKENS + framing
+                    if counter(candidate) + needed <= adv.context_tokens:
+                        msgs, evidence, scene_text = candidate, related, past
+                        framing_reserve, reserve, budget = framing, needed, adv.context_tokens - needed
 
     if not inspect_context:
         # Generation and cache warming need the exact fitted prompt only.
         # Omit the inspector's second walk through every source field.
-        return BuiltContext(messages=msgs, report=None, snapshot=snap)
+        return BuiltContext(messages=msgs, report=None, snapshot=snap, recent_count=len(recent))
 
     # Reconcile against the formatted projection, including layers omitted before
     # final fitting. The inspector must not describe discarded originals as sent.
@@ -1025,6 +1077,7 @@ async def build_context(
         "World": (world_section(triggered), blocks["world"], [e.id for e in triggered]),
         "State": (state_section(snap.state if snap else None), blocks["state"], [snap.id] if snap else []),
         "Experience focus": (blocks.get('experience_focus', ''), blocks.get('experience_focus', ''), focus_sources),
+        "Earlier scene evidence": (scene_text, scene_text, [mid for mid, _ in evidence]),
         "Last narration": (exchange, exchange, [latest.id] if exchange else []),
         "Recent decisions": (decision_section(path), blocks["decisions"], []),
         "Summaries": (summary_section([s.content for s, _, _ in chain]), blocks["summaries"], [s.id for s, _, _ in chain]),
@@ -1114,7 +1167,8 @@ async def build_context(
         recall_evidence=[e for e, excerpt in zip(recall_evidence, rec_texts) if excerpt in blocks["recalled"]],
         recall_mode=recall_diagnostics["recall_mode"],
     )
-    return BuiltContext(messages=msgs, report=report, summaries_used=included_summaries, snapshot=snap)
+    return BuiltContext(messages=msgs, report=report, summaries_used=included_summaries, snapshot=snap,
+                        recent_count=len(recent))
 
 
 # ------------------------------------------------------------------ invalidation
@@ -1157,6 +1211,26 @@ async def invalidate(session: AsyncSession, adventure_id: str, message_ids: set[
 _locks: dict[str, asyncio.Lock] = {}
 _pending: dict[str, int] = {}
 _tasks: set[asyncio.Task] = set()
+_stopping: set[asyncio.Task] = set()
+_automatic_calls: set[asyncio.Task] = set()
+
+
+class _YieldToNarrator(Exception):
+    """Restart an interrupted automatic update from the current branch."""
+
+
+async def prioritize_narration() -> None:
+    # Cancel only the provider request. Never interrupt a database checkout,
+    # checkpoint, manual refresh, or another player's narration.
+    loop = asyncio.get_running_loop()
+    active = [call for call in _automatic_calls if call.get_loop() is loop and not call.done()]
+    for call in active:
+        _automatic_calls.discard(call)
+        call.cancel()
+    if active:
+        # Let the cancelled requests start closing their transports before
+        # dispatch. Never wait for provider cleanup on the interactive path.
+        await asyncio.sleep(0)
 
 
 def is_pending(adventure_id: str) -> bool:
@@ -1169,6 +1243,20 @@ def schedule_update(adventure_id: str) -> None:
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
     schedule_semantic_warm(adventure_id)
+
+
+async def prepare_story(session, adv, path):
+    """Start a cold import's live scene before prewarming its full prompt."""
+    from . import generation
+    if is_pending(adv.id):
+        return
+    if (adv.track_state and path and generation.get_adapter().name != "fake"
+            and sum(msg_tokens(m) for m in path) > BACKFILL_CHUNK_TOKENS):
+        snap = await nearest_snapshot(session, adv.id, path)
+        if (snap is None or snap.state.get("_history")) and not is_pending(adv.id):
+            schedule_update(adv.id)
+            return
+    request_prewarm(adv.id)
 
 
 # Semantic long-term-memory backfill: CPU only, fire-and-forget, never awaited by
@@ -1245,15 +1333,42 @@ async def wait_idle() -> None:
     await _drain_tasks(_tasks)
 
 
+async def stop_updates() -> None:
+    """Finish DB checkpoints, without making exit wait for an entire imported book."""
+    loop = asyncio.get_running_loop()
+    jobs = {task for task in _tasks if task.get_loop() is loop}
+    _stopping.update(jobs)
+    try:
+        await prioritize_narration()
+        await wait_idle()
+    finally:
+        _stopping.difference_update(jobs)
+
+
 async def _run_update(adventure_id: str) -> None:
+    from . import generation
     from .gpu import gpu
 
     lock = _locks.setdefault(adventure_id, asyncio.Lock())
     rewarm = False
     try:
-        async with lock, gpu.text():
-            done = await update_memory(adventure_id)
-            rewarm = bool(done.get("model_calls"))
+        async with lock:
+            while True:
+                # A subsequent turn covers the same work. If it fails or is
+                # stopped without saving, resume this update instead.
+                if asyncio.current_task() in _stopping or _pending.get(adventure_id, 0) > 1:
+                    return
+                await wait_for_interactive(adventure_id)
+                if generation.is_busy(adventure_id):
+                    await asyncio.sleep(.05)
+                    continue
+                try:
+                    async with gpu.text():
+                        done = await update_memory(adventure_id)
+                    rewarm = bool(done.get("model_calls"))
+                    break
+                except _YieldToNarrator:
+                    continue
     except Exception:  # noqa: BLE001
         log.exception("memory update failed for %s", adventure_id)
     else:
@@ -1332,8 +1447,11 @@ async def prewarm(adventure_id: str) -> bool:
                     model = await generation.resolve_model(adv.model_name, adv)
                     if not model:
                         return None
-                    msgs = (await session.execute(select(Message).where(Message.adventure_id == adventure_id))).scalars().all()
-                    path = StoryTree(list(msgs)).path_to(adv.head_id)
+                    path = await load_path(session, adventure_id, adv.head_id)
+                    if adv.track_state and sum(msg_tokens(m) for m in path) > BACKFILL_CHUNK_TOKENS:
+                        saved = await nearest_snapshot(session, adventure_id, path)
+                        if not saved or saved.state.get("_history"):
+                            return None  # scene extraction on open takes precedence
                     chars = list((await session.execute(select(Character).where(Character.adventure_id == adventure_id))).scalars().all())
                     world = list((await session.execute(select(WorldEntry).where(WorldEntry.adventure_id == adventure_id))).scalars().all())
                     ctx = await build_context(session, adv, path, chars, world, inspect_context=False)
@@ -1346,7 +1464,18 @@ async def prewarm(adventure_id: str) -> bool:
             if prepared is None or generation.is_busy(adventure_id) or is_pending(adventure_id):
                 return False
             messages, model, num_ctx = prepared
-            return await adapter.prewarm(messages, model, num_ctx=num_ctx)
+            if gpu.interactive_busy:
+                return False
+            call = asyncio.create_task(adapter.prewarm(messages, model, num_ctx=num_ctx))
+            _automatic_calls.add(call)
+            try:
+                return await call
+            except asyncio.CancelledError:
+                if asyncio.current_task().cancelling() or call in _automatic_calls:
+                    raise
+                return False
+            finally:
+                _automatic_calls.discard(call)
     except Exception:  # noqa: BLE001 — best effort; the next turn simply loads normally
         log.exception("prewarm failed for %s", adventure_id)
         return False
@@ -1409,8 +1538,23 @@ class _CommitBeforeInference:
     async def complete(self, *args, **kwargs):
         self.calls += 1
         await self.checkpoint()
-        await wait_for_interactive(self._id)
-        return await self._adapter.complete(*args, **kwargs)
+        if asyncio.current_task() not in _tasks:
+            await wait_for_interactive(self._id)
+            return await self._adapter.complete(*args, **kwargs)
+
+        from .gpu import gpu
+        if asyncio.current_task() in _stopping or gpu.interactive_busy:
+            raise _YieldToNarrator
+        call = asyncio.create_task(self._adapter.complete(*args, **kwargs))
+        _automatic_calls.add(call)
+        try:
+            return await call
+        except asyncio.CancelledError:
+            if asyncio.current_task().cancelling() or call in _automatic_calls:
+                raise
+            raise _YieldToNarrator from None
+        finally:
+            _automatic_calls.discard(call)
 
 
 async def update_memory(adventure_id: str) -> dict:
@@ -1433,29 +1577,42 @@ async def _update_memory(adventure_id: str) -> dict:
         if not model:
             return done
         adapter = _CommitBeforeInference(generation.get_adapter(), session, adventure_id, adv.updated_at)
-        msgs = (await session.execute(select(Message).where(Message.adventure_id == adventure_id))).scalars().all()
-        tree = StoryTree(list(msgs))
-        path = tree.path_to(adv.head_id)
+        path = await load_path(session, adventure_id, adv.head_id)
         if not path:
             return done
 
         # The story prompt the *next* turn will use. Background calls reuse
         # it as their prefix (same model, same num_ctx) so the model server's
         # KV cache for the story survives them.
-        chars = list((await session.execute(select(Character).where(Character.adventure_id == adventure_id))).scalars().all())
-        world = list((await session.execute(select(WorldEntry).where(WorldEntry.adventure_id == adventure_id))).scalars().all())
-        ctx = await build_context(session, adv, path, chars, world)
+        async def prefix():
+            chars = list(await session.scalars(select(Character).where(Character.adventure_id == adventure_id)))
+            world = list(await session.scalars(select(WorldEntry).where(WorldEntry.adventure_id == adventure_id)))
+            return await build_context(session, adv, path, chars, world, inspect_context=False, prefix_only=True)
+
+        # During historical catch-up the cache contains a different chapter.
+        # Avoid constructing a 120K narration prompt before the live scene.
+        cold = False
+        if adv.track_state and sum(msg_tokens(m) for m in path[:-1]) > BACKFILL_CHUNK_TOKENS:
+            last = await nearest_snapshot(session, adv.id, path)
+            cold = not last or bool(last.state.get("_history"))
+        ctx = None if cold else await prefix()
 
         if adv.track_state:
             created: list[str] = []
-            done["state"] = await _update_state(session, adapter, model, adv, path, ctx.messages, created)
+            done["state"] = await _update_state(session, adapter, model, adv, path, ctx.messages if ctx else [], created)
             done["new_characters"] = created
+            snap = await nearest_snapshot(session, adv.id, path)
+            if snap and snap.message_id == path[-1].id and snap.source == "auto" and snap.state.get("_history"):
+                await adapter.checkpoint()
+                done["summaries"] = await _catch_up(session, adapter, model, adv, path, snap)
         if adv.auto_summarize:
             # Where the next prompt's verbatim window starts: anything older
             # must be summarised or it is effectively forgotten.
-            window_start = len(path) - ctx.report.recent_messages
-            made, merged = await _summarize(session, adapter, model, adv, path, window_start, ctx.messages)
-            done["summaries"], done["merged"] = made, merged
+            ctx = ctx or await prefix()
+            window_start = len(path) - ctx.recent_count
+            made, merged = await _summarize(session, adapter, model, adv, path, window_start, [] if cold else ctx.messages)
+            done["summaries"] += made
+            done["merged"] = merged
         # Same short revision-checked write as before each model call.
         await adapter.checkpoint()
         done["model_calls"] = adapter.calls
@@ -1657,6 +1814,7 @@ def apply_state_update(prev: dict, update: object) -> dict:
             if isinstance(state[key], str):
                 state[key] = [state[key]]
         added = u.get(key + "_add") or u.get(key + "_added") or u.get(key + "_new")
+        corrections = set()
         if isinstance(added, str):
             added = [added]
         if isinstance(added, list):
@@ -1665,6 +1823,7 @@ def apply_state_update(prev: dict, update: object) -> dict:
                 if not item or any(_same_item(x, item, loose=False) for x in state[key]):
                     continue
                 if key in REVISABLE:
+                    corrections.add(item)
                     # A restated promise / plotline with new wording replaces the old entry in place.
                     match = next((i for i, x in enumerate(state[key]) if _revises(x, item)), None)
                     if match is not None:
@@ -1684,7 +1843,10 @@ def apply_state_update(prev: dict, update: object) -> dict:
                 item = str(item if not isinstance(item, dict) else item.get("name") or item.get("text") or "").strip()
                 if not item:
                     continue
-                kept = [x for x in state[key] if not _same_item(x, item)]
+                # Numbered removals refer to the previous snapshot. A
+                # correction with nearly identical wording may already have
+                # replaced that entry in place. Keep the corrected version.
+                kept = [x for x in state[key] if x in corrections or not _same_item(x, item)]
                 if len(kept) != len(state[key]) and key in ("promises", "threads", "quests"):
                     label = {"promises": "Promise resolved", "threads": "Plotline resolved", "quests": "Goal completed"}[key]
                     state["events"].append(f"{label}: {item}")
@@ -1766,34 +1928,35 @@ def grounded_promises(prev, update, source):
 
 STATE_PROMPT = """You keep the long-term memory of an interactive story. Return a JSON update using only the verbatim source turns below; earlier context and previous state are background, not evidence of new changes. Player STORY text is canon. Never record an attempted action as successful unless narration confirms it. Distinguish completed actions from attempts, wishes and plans. Do not turn dialogue, rumours, plans or guesses into facts. Omit unknown durable details.
 ALWAYS include these six keys, describing the moment at the END of the latest narration (write them fresh every turn; preserve unchanged details if still established, otherwise use empty values):
-  "location": string — where the protagonist is now
+  "location": string — where the protagonist is now. When changing it, also supply "move_evidence": a verbatim excerpt showing the protagonist actually moving or arriving. When only another character travels, keep the protagonist's location and put the traveler's destination under whereabouts. An invitation, "we must go", or a change of viewpoint does not move the protagonist.
   "scene": string — one sentence: what is happening at this exact moment (never copy the previous scene sentence)
-  "present": list — full names of everyone physically present now (the full list; "you" is not needed)
-  "positions": object — use only names from present and "You". For each, record current position, posture, worn clothes and held objects, if established; never carry these past a change, e.g. {"Oswin": "standing in the stern in a wet oilskin, gripping the pole"}
+  "present": list of names physically with the protagonist at the end. Remove anyone who left, even if still visible or audible elsewhere. If the protagonist ends up alone, return [].
+  "positions": object mapping names in present and "You" to short strings. Record only established final positions, posture, worn clothes and held objects. Check transfers and losses first. A lost object cannot still be held. Example: {"Oswin": "standing in the stern in a wet oilskin"}
   "mood": string — the atmosphere / tension in a few words
   "pacing": one of "conversation", "exploration", "rising tension", "action", "aftermath", "quiet"
-For everything else return ONLY what the latest turn changed; omit keys that did not change:
-  "time": string — story time at the end if it changed; track ordinary time from conversation, travel, waiting or sleep. Use a grounded relative duration or time of day when appropriate; never invent an exact time. Omit if unchanged, use "" if the previous time no longer applies and the new one is unknown
+For everything else report only changes across the supplied source turns, in order. Omit unchanged or empty collections. Keep the final result of each change, not intermediate states.
+  "time": {"text": new time or duration, "evidence": exact narration or STORY excerpt establishing it}. Track ordinary time from travel, waiting or sleep; never invent an exact time or guess from atmosphere. Omit if unchanged or unsupported. Use "" to clear an obsolete time.
   "schedules": object — person, place or service → established hours, next appointment, shift or deadline (changed ones only); use null when fulfilled, expired, or cancelled. Do not record guesses as schedules
-  "inventory_add" / "inventory_remove": items the protagonist gained / lost
+  "inventory_add" / "inventory_remove": lists of item names the protagonist gained / lost in the supplied turns
   "party_add" / "party_remove": companions who joined / left
-  "quests_add" / "quests_done": goals taken on / completed
+  "quests_add": list of {"text": goal the player actually took on, "evidence": verbatim excerpt establishing their decision}. An NPC request, threat, signal or possible next step alone is not a player decision. Put unresolved questions in threads_add.
+  "quests_done": goals actually completed
   "threads_add" / "threads_resolved": unresolved plotlines — open questions and mysteries the story has raised but not answered, each phrased as a question. Not descriptions, atmosphere or facts (those go in facts_add). Resolve one when the story answers it
   "promises_add": objects {"text": short open commitment, "evidence": verbatim source excerpt, "replaces": optional 1-based previous promise index}. Update a count only after a narrated event or explicit renegotiation, never a request or repetition.
   "promises_resolved": objects {"index": 1-based previous promise index, "evidence": verbatim source showing fulfillment, cancellation or release}. Never output a complete replacement list.
   "relationships": object — character name → {"text": changed practical relationship or stance toward the protagonist and its cause, "evidence": verbatim narration or STORY excerpt showing that change}. Do not infer trust, agreement, or feelings from the player's wishes or routine politeness
   "npcs": object — character name → very short current status (people or creatures only, changed ones only)
   "events_add": list — at most 2 genuinely important events from this turn (decisions, revelations, betrayals, deaths, first meetings); skip routine actions
-  "facts_add": list — lasting facts confirmed by narration or player STORY text this turn
+  "facts_add": list of {"text": lasting fact, "evidence": exact narration or STORY excerpt establishing it}. Keep claims attributed; a question or a plan does not establish a fact
   "facts_remove": facts from the previous state that are no longer true (repeat the text or give the 1-based number); add the corrected fact to facts_add
   "beliefs_add" / "beliefs_remove": rumours, guesses, suspicions, lies and beliefs that are NOT confirmed, each naming who holds it, e.g. "Mara believes the ferryman is a smuggler (unconfirmed)"; remove one when confirmed (then add it to facts_add) or disproved
   "conditions_add" / "conditions_remove": temporary conditions that will end — injuries healing, drunk, soaked, a storm, a locked door, a disguise
   "goals": object — character name → what they currently want or intend and why (changed ones only, including established off-screen developments)
-  "whereabouts": object — character name → last confirmed whereabouts or destination when absent (changed ones only; do not invent unseen progress)
+  "whereabouts": object — character name → last confirmed whereabouts or destination when absent. Clear on return with null. Keep travel times, obstacles and deadlines distinct from actual arrivals
   "places": object — location name → short description and anything that changed there (new or changed places only)
   "factions": object — faction, settlement or group name → who they are, their stance and current situation (new or changed only)
   "characters": list — meaningful named NPCs who appeared or were described. Keys: "name", "appearance" (stable features only: face, hair, build, lasting marks; not clothing, held objects, or temporary conditions), "personality", "role", "motivation", "memory". Omit unknown fields. For "memory" give {"text": one significant new thing this NPC personally witnessed or was told, "evidence": verbatim narration or STORY excerpt establishing how they learned it}. Keep hearsay attributed; omit private events and conjecture they had no access to
-To remove or resolve a list item, repeat its existing text or give its 1-based number in the previous state's list. Keep every value short. Output JSON only."""
+To remove or resolve a list item, repeat its existing text or give its 1-based number in the previous state's list. Keep every value short. Output compact JSON only, with no indentation or blank lines."""
 
 STATE_TASK = (
     "[Out of character — bookkeeping task, not part of the story.]\n"
@@ -1832,11 +1995,31 @@ def _match_character(name: str, characters: list[Character]) -> Character | None
         if any(_character_key(n) == key for n in names):
             return c
     # "Kara" ↔ "Kara Voss": a single-word name matching another's first name.
-    for c in characters:
-        ck = _character_key(c.name)
-        if ck and (" " not in key and ck.split(" ")[0] == key or " " not in ck and key.split(" ")[0] == ck):
-            return c
-    return None
+    matches = [c for c in characters if (ck := _character_key(c.name)) and
+               (" " not in key and ck.split(" ")[0] == key or " " not in ck and key.split(" ")[0] == ck)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def scene_snapshot(adv, path, characters, snap):
+    """Shared read-only view for the narrator, memory inspector and cast panel."""
+    if not path or not adv.track_state or not characters:
+        return snap
+    untracked = []
+    for message in reversed(path[-12:]):
+        if snap and message.id == snap.message_id:
+            break
+        untracked.append(message)
+    state = snap.state if snap else {}
+    view, changed = scene_presence.reconcile(state, characters, untracked[::-1])
+    if changed:
+        # New evidence is only for the roster. Do not promote an old scene,
+        # timestamp or location to a new passage along with it.
+        for key in ("scene", "time", "location", "mood", "pacing"):
+            view.pop(key, None)
+        return StateSnapshot(adventure_id=adv.id, message_id=path[-1].id, source="passage", state=view)
+    if snap and view != state:
+        return StateSnapshot(adventure_id=adv.id, message_id=snap.message_id, source=snap.source, state=view)
+    return snap
 
 
 def _tracked_note(value, source: list[Message]) -> str:
@@ -1845,6 +2028,133 @@ def _tracked_note(value, source: list[Message]) -> str:
     if isinstance(value, dict) and isinstance(value.get("text"), str) and evidence_in_source(value.get("evidence"), source):
         return value["text"]
     return ""
+
+
+_PLAYER_GOAL = re.compile(
+    r"\b(?:you (?:have )?(?:agree|agreed|accept|accepted|decide|decided|promise|promised|"
+    r"vow|vowed|commit|committed|take on|took on|are tasked|were tasked)\b|"
+    r"your (?:new )?(?:quest|objective|mission|task|goal)\b|"
+    r"(?:quest|objective|mission) (?:accepted|started|assigned)\b)", re.I)
+
+
+def _check_continue_location(previous, changes, source, characters=()):
+    """Reconcile the tracker's camera with the player's last known position.
+
+    Only automatic tracking after pure Continue can have this ambiguity.
+    A user turn (including authored prose), a new story, or an actual player
+    transition keeps the usual extraction path.
+    """
+    quote = changes.pop("move_evidence", None)
+    old, new = previous.get("location"), changes.get("location")
+    if not old or not isinstance(new, str) or not new.strip() or old.casefold() == new.strip().casefold():
+        return
+    if not source or any(m.role != "ai" for m in source):
+        return
+    positions = changes.get("positions")
+    if not isinstance(positions, dict):
+        return
+    prose = "\n".join(m.content for m in source)
+    from .prompting import _names
+    players = {"you", "protagonist", *(name.casefold() for c in characters if c.is_player for name in _names(c))}
+    travel = re.compile(r"\b(?:walk|run|climb|descend|ascend|cross|follow|mov|travel|rid|sail|head|leav|step)\w*ing\b", re.I)
+    movers = {name.casefold() for name, note in positions.items() if name.casefold() not in players
+              and isinstance(note, str) and travel.search(note)
+              and re.search(r"\b" + re.escape(name) + r"\b", prose, re.I)}
+    if not movers:
+        return
+    # A visible destination is not an arrival. The quoted change has to
+    # involve the player, even if the tracker left their position blank.
+    subjects = players | {"i", "we", "both", "together", "everyone", "party", "group"}
+    if evidence_in_source(quote, source) and any(
+            re.search(r"\b" + re.escape(name) + r"\b", quote, re.I) for name in subjects):
+        return
+    if not quote:
+        # Older providers give no movement quote. Only resolve a conflict
+        # when the tracker copied a companion's trip onto the player.
+        reported = next((v for k, v in positions.items() if k.casefold() in players), "")
+        movement = travel.search(reported) if isinstance(reported, str) else None
+        if not movement or not any(k.casefold() in movers and movement[0].casefold() in v.casefold()
+                                   for k, v in positions.items()):
+            return
+    if re.search(r"\byou\s+(?:(?:both|finally|also|now|all|are|were|have|had)\s+)?"
+                 r"(?:follow|reach|arriv|cross|walk|enter|stepp?|climb|descend|ascend|run|ran|"
+                 r"return|move|leav|left|ride|rode|sail|carried|taken|find yourself|stand|stood|wake|woke)\w*\b"
+                 r"|\b(?:leads?|takes?|carries|brings?|pulls?|drags?|carrie[ds]|brought|took|led) you\b",
+                 prose, re.I):
+        return
+    changes["location"] = old
+    changes["scene"] = ""
+    traveling = movers | players
+    changes["positions"] = {k: v for k, v in positions.items() if k.casefold() not in traveling}
+    if isinstance(changes.get("present"), list):
+        changes["present"] = [name for name in changes["present"] if str(name).casefold() not in traveling]
+
+
+def _ground_changes(changes: dict, source: list[Message]) -> None:
+    """Verify quoted automatic updates against saved prose on this branch.
+
+    Older adapters may still send plain strings. A structured update with
+    missing or invented support must not replace an established record.
+    """
+    def supported(value):
+        note = _tracked_note(value, source).strip()
+        if note and isinstance(value, dict) and not numeric_terms(note) <= numeric_terms(value["evidence"]):
+            return ""
+        return note
+
+    if isinstance(changes.get("time"), dict):
+        clock = supported(changes.pop("time"))
+        if clock:
+            changes["time"] = clock
+    for key in ("facts_add", "events_add", "conditions_add", "beliefs_add", "threads_add"):
+        if isinstance(changes.get(key), list):
+            changes[key] = [note for value in changes[key] if (note := supported(value))]
+    for key in ("relationships", "whereabouts", "goals", "schedules", "places", "npcs", "factions"):
+        if isinstance(changes.get(key), dict):
+            grounded = {}
+            for name, value in changes[key].items():
+                if value is None or isinstance(value, str):
+                    grounded[name] = value
+                elif note := supported(value):
+                    grounded[name] = note
+            changes[key] = grounded
+    if isinstance(changes.get("quests_add"), list):
+        # A player's explicit commitment can also be made in Say or Do.
+        # Accept the quote as evidence of their goal, not its completion.
+        goals = []
+        for value in changes["quests_add"]:
+            if isinstance(value, dict):
+                quote = value.get("evidence")
+                if not isinstance(quote, str) or not quote.strip() or len(quote) > 300:
+                    continue
+                words = " ".join(quote.casefold().split())
+                if not any((m.role == "user" or _PLAYER_GOAL.search(words))
+                           and words in " ".join(m.content.casefold().split()) for m in source):
+                    continue
+                value = value.get("text")
+            if isinstance(value, str) and value.strip():
+                goals.append(value.strip())
+        changes["quests_add"] = goals
+    # Some providers return nested lists of clothing and held items. Never
+    # stringify that payload into a durable position (including objects
+    # the same update says were lost). Keep established text records.
+    if isinstance(changes.get("positions"), dict):
+        changes["positions"] = {name: note for name, value in changes["positions"].items()
+                                if (note := supported(value))}
+    for key in ("inventory_add", "inventory_remove"):
+        if not isinstance(changes.get(key), list):
+            continue
+        items = []
+        for value in changes[key]:
+            if isinstance(value, dict):
+                item = value.get("item") or value.get("name") or value.get("text")
+                if not isinstance(item, str):
+                    continue
+                if "evidence" in value and not supported({**value, "text": item}):
+                    continue
+                value = item
+            items.append(value)
+        changes[key] = items
 
 
 def track_characters(session: AsyncSession, adv: Adventure, characters: list[Character], update: dict, state: dict,
@@ -1859,10 +2169,12 @@ def track_characters(session: AsyncSession, adv: Adventure, characters: list[Cha
         entries = [{"name": k, **(v if isinstance(v, dict) else {"appearance": str(v)})} for k, v in entries.items()]
     entries = [e for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
     player = next((c for c in characters if c.is_player), None)
+    roster = scene_presence.roster(characters)
     created = 0
     seen = set()
     for e in entries:
         name = " ".join(str(e.get("name") or "").split())[:80]
+        name = roster.get(name.casefold(), name)
         key = _character_key(name)
         if (not key or key in seen or key in _GENERIC_NAMES or len(name) < 2 or not name[0].isupper()
                 or _PLACEHOLDER_NAME.match(name)):
@@ -1920,24 +2232,43 @@ async def _update_state(
     created: list | None = None,
 ) -> bool:
     head = path[-1]
-    if head.role != "ai":
-        return False
     prev = await nearest_snapshot(session, adv.id, path)
+    if head.role != "ai" and (prev or len(path) < 2):
+        return False
     if prev is not None and prev.message_id == head.id:
         return False
     prev_state = normalize_state(prev.state if prev else StoryState().model_dump())
-    if not prev_state["backfilled"]:
+    progress = prev.state.get("_history") if prev and prev.source == "auto" else None
+    cold = prev is None and sum(msg_tokens(m) for m in path[:-1]) > BACKFILL_CHUNK_TOKENS
+    if not prev_state["backfilled"] and not cold and not progress:
         prev_state = await _backfill(session, adapter, model, adv, path[:-1], prev_state)
     # Use the saved transcript, not the narration prompt's projected tail (it
     # may have shortened/omitted the player or merged AI messages). Keep the
     # story prefix for KV reuse; only the explicitly quoted source is required.
     latest_start = len(path) - (2 if len(path) > 1 and path[-2].role == "user" else 1)
     start = next((i + 1 for i, m in enumerate(path[:-1]) if prev and m.id == prev.message_id), latest_start)
-    previous_json = json.dumps(prev_state, ensure_ascii=False)
+    if cold:
+        size = sum(msg_tokens(m) for m in path[start:])
+        while start > 0 and size + msg_tokens(path[start - 1]) <= min(2800, adv.context_tokens // 3):
+            start -= 1
+            size += msg_tokens(path[start])
+    elif prev is None:
+        # If the very first update yielded, there is no checkpoint to look
+        # up. Include the untracked turns of a short opening too. Long
+        # histories are already handled by the backfill above.
+        if sum(msg_tokens(m) for m in path[:-1]) <= BACKFILL_MIN_TOKENS:
+            start = 0
+    previous_json = json.dumps({k: v for k, v in prev_state.items() if v and k != "backfilled"},
+                               ensure_ascii=False, separators=(",", ":"))
+    characters = list((await session.execute(select(Character).where(Character.adventure_id == adv.id))).scalars().all())
+    cast = visible_characters(characters, path)
 
     def instruction(source):
         rows = [{"role": m.role, "action": m.action_type, "text": m.content} for m in source]
-        return STATE_TASK.format(prev=previous_json, source=json.dumps(rows, ensure_ascii=False))
+        names = [c.name for c in cast if not c.is_player and c.name][:40]
+        guide = ("\nCard names for spelling only (no evidence of presence): " +
+                 json.dumps(names, ensure_ascii=False)) if names else ""
+        return STATE_TASK.format(prev=previous_json + guide, source=json.dumps(rows, ensure_ascii=False))
 
     # Catch up missed turns in one call when possible, without an unbounded
     # extraction pass after a large import, edit, or history gap.
@@ -1948,7 +2279,7 @@ async def _update_state(
         source = path[max(start, latest_start):]
         task_text = instruction(source)
     try:
-        task = continuation_task(story_messages, task_text,
+        task = continuation_task([] if cold or progress else story_messages, task_text,
                                  context_tokens=adv.context_tokens, max_tokens=STATE_MAX_TOKENS)
     except ContextBudgetError:
         log.warning("state extraction skipped: required source text exceeds context budget")
@@ -1964,23 +2295,22 @@ async def _update_state(
     try:
         parsed = loads_partial_json(raw)
     except (ValueError, json.JSONDecodeError):
-        log.warning("state extraction returned non-JSON: %.200s", raw)
+        log.warning("state extraction returned non-JSON")
         return False
     if not isinstance(parsed, dict):
         return False
     changes = grounded_promises(prev_state, parsed, source)
-    if isinstance(changes.get("relationships"), dict):
-        relationships = {}
-        for name, value in changes["relationships"].items():
-            if value is None or isinstance(value, str):
-                relationships[name] = value  # legacy change/removal
-            elif note := _tracked_note(value, source).strip():
-                relationships[name] = note
-        changes["relationships"] = relationships
+    _ground_changes(changes, source)
+    _check_continue_location(prev_state, changes, source, cast)
     new_state = apply_state_update(prev_state, changes)
-    characters = list((await session.execute(select(Character).where(Character.adventure_id == adv.id))).scalars().all())
     tracked = track_characters(session, adv, characters, parsed, new_state, message_id=head.id, source=source)
-    session.add(StateSnapshot(adventure_id=adv.id, message_id=head.id, state=normalize_state(new_state), source="auto"))
+    new_state, _ = scene_presence.reconcile(new_state, cast + tracked["new"], source, extracted=True)
+    saved = normalize_state(new_state)
+    if cold:
+        progress = {"cursor": 0, "end": len(path) - len(source), "state": {}}
+    if progress:
+        saved["_history"] = progress
+    session.add(StateSnapshot(adventure_id=adv.id, message_id=head.id, state=saved, source="auto"))
     await session.flush()
     if created is not None:
         created.extend(c.id for c in tracked["new"])
@@ -2030,6 +2360,7 @@ BACKFILL_PROMPT = """[Out of character — bookkeeping task, not part of the sto
 Below is part {part} of {parts} of the EARLIER story, oldest first. The long-term memory so far is:
 {prev}
 Read the passage and return one JSON object with only what it adds or changes (omit empty keys):
+{overview}\
   "promises_add": at most 2 objects {{"text": short commitment, "evidence": verbatim source excerpt, "replaces": optional 1-based previous index}}.
   "promises_resolved": objects {{"index": 1-based previous index, "evidence": verbatim proof of fulfillment or cancellation}}. Ignore player attempts and mere requests.
   "threads_add" / "threads_resolved": the central open questions and mysteries raised / answered, each phrased as a question; at most 3
@@ -2076,11 +2407,14 @@ async def _backfill(session: AsyncSession, adapter, model: str, adv: Adventure, 
     for i, chunk in enumerate(chunks, 1):
         text = "\n\n".join(_render(m) for m in chunk)[: int(chunk_cap * CHARS_PER_TOKEN)]
         memory_view = {k: state[k] for k in ("promises", "threads", "quests", "relationships", "facts")}
-        prompt = BACKFILL_PROMPT.format(part=i, parts=len(chunks), prev=json.dumps(memory_view, ensure_ascii=False), text=text)
+        prompt = BACKFILL_PROMPT.format(part=i, parts=len(chunks), prev=json.dumps(memory_view, ensure_ascii=False),
+                                        overview="", text=text)
         try:
             raw = await adapter.complete([{"role": "user", "content": prompt}], model, temperature=0.1,
                                          max_tokens=BACKFILL_MAX_TOKENS, num_ctx=adv.context_tokens, json_mode=True)
             parsed = loads_partial_json(raw)
+        except (_YieldToNarrator, _StaleBranch):
+            raise
         except Exception as exc:  # noqa: BLE001 — skip an unreadable part, keep the rest
             log.warning("backfill part %d/%d failed for %s: %s", i, len(chunks), adv.id, exc.__class__.__name__)
             continue
@@ -2088,7 +2422,9 @@ async def _backfill(session: AsyncSession, adapter, model: str, adv: Adventure, 
             continue
         scene_keys = {"location", "time", "scene", "present", "positions", "mood", "pacing"}
         parsed = {k: v for k, v in parsed.items() if k not in scene_keys}
-        state = apply_state_update(state, grounded_promises(state, parsed, chunk))
+        changes = grounded_promises(state, parsed, chunk)
+        _ground_changes(changes, chunk)
+        state = apply_state_update(state, changes)
         for entry in parsed.get("characters") or []:
             if isinstance(entry, dict):
                 entry.pop("memory", None)
@@ -2104,19 +2440,115 @@ SUMMARY_PROMPT = (
     "promises, relationship changes, injuries and unresolved threads. Keep relationship and intimate developments "
     "specific — who did what with whom, what changed between them, what was agreed or refused — in the story's own "
     "plain terms, not generic phrases like 'they grew closer'. Mark rumours, guesses and beliefs as such, and note "
-    "what is still uncertain. Past tense. No commentary, no preamble — just the summary."
+    "what is still uncertain. Distinguish who witnessed or learned each secret. Preserve changes of possession, "
+    "actual routes, elapsed time and outstanding deadlines. Past tense. Output only the summary."
 )
 MERGE_PROMPT = (
     "[Out of character — bookkeeping task, not part of the story.] "
     "Combine these consecutive story summaries into one shorter summary (3-6 sentences) that keeps every important "
     "name, event, item and unresolved thread, in chronological order. Keep relationship and intimate developments "
     "concrete rather than flattened into generic phrases. When a later summary changes or contradicts an earlier fact, "
-    "keep only the current state. Keep rumours and guesses marked as such. Past tense. Output only the summary."
+    "keep only the current state. Keep outstanding commitments, their owners and terms distinct from resolved "
+    "ones. Retain who knows what, the causes of changed loyalties, distances and remaining consequences. "
+    "Keep rumours and guesses marked as such. Past tense. Output only the summary."
 )
 
 
 def _render(m: Message) -> str:
     return format_user_turn(m.action_type, m.content) if m.role == "user" else m.content
+
+
+async def _catch_up(session, adapter, model, adv, path, snap):
+    """One chronological pass for both historical records and summaries.
+
+    The cursor lives on the automatic snapshot, so edits, forks and undo share
+    the existing snapshot invalidation rules. Never place historical characters
+    in the live scene. A new turn may interrupt any provider call.
+    """
+    job = snap.state["_history"]
+    if not (isinstance(job, dict) and type(job.get("cursor")) is int and type(job.get("end")) is int
+            and 0 <= job["cursor"] <= job["end"] < len(path)):
+        snap.state = normalize_state(snap.state)
+        return 0
+    cursor, end = job["cursor"], job["end"]
+    history = normalize_state(job.get("state"))
+    chain = summary_chain(path, await load_summaries(session, adv.id))
+    covered = chain[-1][2] + 1 if chain else 0
+    cast = list(await session.scalars(select(Character).where(Character.adventure_id == adv.id)))
+    made = 0
+    output = min(1050, adv.context_tokens // 4)
+    budget = adv.context_tokens - output - REPLY_SAFETY
+    target = min(BACKFILL_CHUNK_TOKENS, budget * 2 // 3)
+    while cursor < end:
+        summarise = adv.auto_summarize and cursor >= covered
+        summary_instruction = (
+            '  "summary": required first key, a concise 5-8 sentence chronological summary of this passage alone. '
+            'Keep names, decisions, relationships, ownership, unresolved commitments and who knows what. '
+            'Distinguish intentions from outcomes and rumours from facts.\n' if summarise else "")
+        prior = {key: history[key] for key in ("promises", "threads", "quests", "relationships", "facts") if history[key]}
+        context = json.dumps(prior, ensure_ascii=False)
+        header = BACKFILL_PROMPT.format(part=cursor + 1, parts=end, overview=summary_instruction,
+                                        prev=context if est_tokens(context) < budget // 3 else "{}", text="")
+        size, stop = 0, cursor
+        boundary = min(end, covered) if cursor < covered else end
+        while stop < boundary:
+            extra = msg_tokens(path[stop])
+            if stop > cursor and size + extra > target:
+                break
+            size += extra
+            stop += 1
+        while stop > cursor:
+            chunk = path[cursor:stop]
+            task = [{"role": "user", "content": header + "\n\n".join(_render(m) for m in chunk)}]
+            if TokenCounter()(task) <= budget:
+                break
+            stop -= 1
+        else:
+            log.warning("Earlier passage exceeds the current memory budget")
+            return made
+        raw = await adapter.complete(task, model, temperature=0.1, max_tokens=output,
+                                     num_ctx=adv.context_tokens, json_mode=True)
+        try:
+            parsed = loads_partial_json(raw)
+        except ValueError:
+            return made
+        if not isinstance(parsed, dict):
+            return made
+        summary = parsed.get("summary")
+        if summarise and (not isinstance(summary, str) or not summary.strip()):
+            fallback = continuation_task([], SUMMARY_PROMPT + "\n\nPassage:\n" + "\n\n".join(_render(m) for m in chunk),
+                                         context_tokens=adv.context_tokens, max_tokens=300)
+            summary = await adapter.complete(fallback, model, temperature=0.2, max_tokens=300, num_ctx=adv.context_tokens)
+        if summarise and isinstance(summary, str) and summary.strip():
+            session.add(Summary(adventure_id=adv.id, start_id=chunk[0].id, end_id=chunk[-1].id,
+                                covered_ids=[m.id for m in chunk], level=0, content=summary.strip()))
+            covered = stop
+            made += 1
+        changes = grounded_promises(history, parsed, chunk)
+        _ground_changes(changes, chunk)
+        history = apply_state_update(history, changes)
+        # Keep established, stable profiles. Old events do not establish what
+        # a character remembers now or where they are in the current room.
+        entries = parsed.get("characters")
+        if isinstance(entries, list):
+            profiles = [{k: e[k] for k in ("name", "appearance", "personality", "role") if k in e}
+                        for e in entries if isinstance(e, dict) and isinstance(e.get("name"), str)
+                        and any(_mentioned(e["name"], m.content) for m in chunk)]
+            track_characters(session, adv, cast, {"characters": profiles}, history, message_id=chunk[-1].id)
+        cursor = stop
+        snap.state = {**snap.state, "_history": {"cursor": cursor, "end": end, "state": history}}
+        await adapter.checkpoint()
+
+    live = normalize_state(snap.state)
+    # Current records win, including the entire scene, inventory and whereabouts.
+    for key in ("promises", "threads", "quests", "facts", "events"):
+        older = [v for v in history[key] if not any(_same_item(v, n) for n in live[key])]
+        live[key] = (older + live[key])[-LIST_CAPS[key]:]
+    live["relationships"] = {**history["relationships"], **live["relationships"]}
+    live["backfilled"] = True
+    snap.state = normalize_state(live)
+    await adapter.checkpoint()
+    return made
 
 
 async def _summarize(
@@ -2150,6 +2582,11 @@ async def _summarize(
     # is summarised: summaries would never be used and each one costs a call.
     # Pre-emptive summarising starts only as the story nears the window size.
     story_tokens = sum(msg_tokens(m) for m in path)
+    if story_tokens > BACKFILL_CHUNK_TOKENS and u < window_start:
+        # For a backlog each chunk is self-contained. Replaying a 120K context
+        # here both wastes time and lets future passages leak into summaries.
+        story_messages = []
+        chunk_max = min(7000, max(chunk_max, budget // 3))
     if window_start <= 0 and story_tokens < budget * PREEMPT_START_FRAC:
         limit = 0
 

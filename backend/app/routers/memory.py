@@ -15,7 +15,7 @@ from ..models import Adventure, Character, StateSnapshot, Summary, Turn, WorldEn
 from ..observations import (MAX_PER_PASSAGE, MAX_REMEMBER_TEXT, Observation, RememberOrigin,
                             branch_origins, valid_remembered)
 from ..schemas import CanonCreate, CanonList, CanonOut, MemoryOut, SearchHit, StoryState, SummaryEdit, SummaryOut
-from ..story import load_tree
+from ..story import load_path, load_tree
 from .world_simulation import router as world_simulation_router
 
 router = APIRouter()
@@ -160,8 +160,7 @@ async def remove_remembered(adventure_id: str, item_id: str, head_id: str,
 @router.get("/adventures/{adventure_id}/memory", response_model=MemoryOut)
 async def get_memory(adventure_id: str, session: AsyncSession = Depends(get_session)):
     adv = await _adv(session, adventure_id)
-    tree = await load_tree(session, adventure_id)
-    path = tree.path_to(adv.head_id)
+    path = await load_path(session, adventure_id, adv.head_id)
     # Preview the context for a "continue" from the current head.
     chars = list((await session.execute(select(Character).where(Character.adventure_id == adventure_id))).scalars().all())
     world = list((await session.execute(select(WorldEntry).where(WorldEntry.adventure_id == adventure_id))).scalars().all())
@@ -197,9 +196,10 @@ class BranchStateOut(BaseModel):
     state_message_id: str | None
     state_source: str | None
     pending: bool
+    history_progress: tuple[int, int] | None = None
 
 
-@router.get("/adventures/{adventure_id}/state", response_model=BranchStateOut)
+@router.get("/adventures/{adventure_id}/state", response_model=BranchStateOut, response_model_exclude_unset=True)
 async def get_state(adventure_id: str, session: AsyncSession = Depends(get_session)):
     """Read-only: the tracked snapshot on the selected branch, without assembling a prompt.
 
@@ -207,15 +207,22 @@ async def get_state(adventure_id: str, session: AsyncSession = Depends(get_sessi
     no context build, recall, summaries or provider work — just the nearest saved
     snapshot on the selected ancestry (the same snapshot GET /memory reports)."""
     adv = await _adv(session, adventure_id)
-    tree = await load_tree(session, adventure_id)
-    snap = await memory.nearest_snapshot(session, adventure_id, tree.path_to(adv.head_id))
-    return BranchStateOut(
+    path = await load_path(session, adventure_id, adv.head_id)
+    snap = await memory.nearest_snapshot(session, adventure_id, path)
+    if adv.track_state:
+        cast = await session.scalars(select(Character).where(Character.adventure_id == adventure_id))
+        snap = memory.scene_snapshot(adv, path, memory.visible_characters(list(cast), path), snap)
+    job = snap.state.get("_history") if snap else None
+    result = BranchStateOut(
         head_id=adv.head_id,
         state=StoryState(**snap.state) if snap else None,
         state_message_id=snap.message_id if snap else None,
         state_source=snap.source if snap else None,
         pending=memory.is_pending(adventure_id),
     )
+    if isinstance(job, dict) and all(type(job.get(k)) is int for k in ("cursor", "end")):
+        result.history_progress = (job["cursor"], job["end"])
+    return result
 
 
 @router.put("/adventures/{adventure_id}/state", response_model=StoryState)
@@ -263,11 +270,15 @@ async def delete_summary(adventure_id: str, summary_id: str, session: AsyncSessi
 
 
 @router.post("/adventures/{adventure_id}/memory/refresh")
-async def refresh_memory(adventure_id: str, session: AsyncSession = Depends(get_session)):
-    """Run the memory update now and wait for it."""
+async def refresh_memory(adventure_id: str, session: AsyncSession = Depends(get_session), background: bool = False):
+    """The reader uses interruptible background work. Synchronous callers can wait."""
     await _adv(session, adventure_id)
     if generation.is_busy(adventure_id):
         raise HTTPException(409, "Wait for the current generation to finish.")
+    if background:
+        if not memory.is_pending(adventure_id):
+            memory.schedule_update(adventure_id)
+        return {"pending": True}
     await memory.wait_idle()
     try:
         result = await memory.update_memory(adventure_id)

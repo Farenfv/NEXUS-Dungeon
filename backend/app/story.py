@@ -41,6 +41,24 @@ class StoryTree:
         return cur
 
 
+async def load_path(session: AsyncSession, adventure_id: str, head_id: str | None) -> list[Message]:
+    """Load only the selected ancestors. UNION also terminates on a damaged cycle."""
+    if not head_id:
+        return []
+    links = select(Message.id, Message.parent_id).where(
+        Message.adventure_id == adventure_id, Message.id == head_id).cte(recursive=True)
+    links = links.union(select(Message.id, Message.parent_id).join(
+        links, Message.id == links.c.parent_id).where(Message.adventure_id == adventure_id))
+    rows = await session.scalars(select(Message).join(links, Message.id == links.c.id))
+    by_id = {m.id: m for m in rows}
+    path = []
+    while head_id in by_id:
+        node = by_id.pop(head_id)
+        path.append(node)
+        head_id = node.parent_id
+    return path[::-1]
+
+
 async def load_tree(session: AsyncSession, adventure_id: str) -> StoryTree:
     result = await session.execute(select(Message).where(Message.adventure_id == adventure_id))
     return StoryTree(list(result.scalars().all()))

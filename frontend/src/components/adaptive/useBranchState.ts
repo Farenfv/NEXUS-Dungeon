@@ -4,9 +4,9 @@ import { useSavedResource } from './useSavedResource'
 
 /** Optional world maps arrive from newer servers; older ones omit them. */
 export type TrackedState = StoryState & Partial<Record<'factions' | 'places' | 'schedules', Record<string, string>>>
-export type BranchState = { head_id: string | null; state: TrackedState | null; state_message_id: string | null; state_source: string | null; pending: boolean }
+export type BranchState = { head_id: string | null; state: TrackedState | null; state_message_id: string | null; state_source: string | null; pending: boolean; history_progress?: [number, number] }
 
-async function readBranchState(id: string, signal: AbortSignal): Promise<BranchState> {
+export async function readBranchState(id: string, signal: AbortSignal): Promise<BranchState> {
   const response = await fetch(`/api/adventures/${encodeURIComponent(id)}/state`, { signal })
   if (!response.ok) {
     let detail = `Tracked state could not be read (${response.status}).`
@@ -21,14 +21,15 @@ const stillPending = (value: BranchState) => value.pending
 /** The tracked snapshot on the selected branch (cheap GET /state, no prompt build).
  * A snapshot is shown only while its source passage is on the selected path. */
 export function useBranchState(id: string, story: Story, revision: number) {
-  const request = useMemo(() => ({ id, revision }), [id, revision])
+  const request = useMemo(() => ({ id, revision, head: story.head_id }), [id, revision, story.head_id])
   const load = useCallback((signal: AbortSignal) => readBranchState(request.id, signal), [request])
   const resource = useSavedResource(load, stillPending)
   const source = resource.data?.state_message_id
-  const onPath = Boolean(source && story.path.some((node) => node.id === source))
+  const onPath = Boolean(source && resource.data?.head_id === story.head_id && story.path.some((node) => node.id === source))
   return {
     error: resource.error, retry: resource.retry, pending: Boolean(resource.data?.pending),
     loaded: Boolean(resource.data),
+    catchingUp: Boolean(resource.data?.history_progress),
     state: onPath ? resource.data?.state ?? null : null,
     source: onPath ? source ?? null : null,
   }

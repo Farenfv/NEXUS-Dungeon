@@ -11,6 +11,7 @@ background memory jobs; a story reply requested during an image waits and
 the UI is told why."""
 
 import asyncio
+import time
 from contextlib import asynccontextmanager
 
 
@@ -37,6 +38,7 @@ class GpuScheduler:
     # so the model server does not queue a 10K-token memory prompt ahead of
     # the player's turn. Bounded so deferred memory work always completes.
     _interactive = 0
+    last_interactive = 0.0
     _idle: asyncio.Event | None = None
 
     def _idle_event(self) -> asyncio.Event:
@@ -58,6 +60,7 @@ class GpuScheduler:
         try:
             yield
         finally:
+            self.last_interactive = time.monotonic()
             self._interactive = max(0, self._interactive - 1)
             if self._interactive == 0:
                 idle.set()

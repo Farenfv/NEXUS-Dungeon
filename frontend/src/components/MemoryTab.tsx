@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { type Memory, type SearchHit, type StoryState, type SummaryInfo, ApiError, api } from '../api'
 import { rememberApi, type RememberItem, type RememberList } from '../rememberApi'
 import { BranchCanonPanel } from './CanonControls'
+import { readBranchState } from './adaptive/useBranchState'
 import '../remember.css'
 
 const SECTION_COLORS: Record<string, string> = {
@@ -43,18 +44,18 @@ const SECTION_HELP: Record<string, string> = {
   'Formatting & chat template': 'Overhead of the model chat format.',
 }
 
-function plainSummary(r: { used: number; budget: number; sections: { name: string }[]; recent_messages?: number }): string {
+function plainSummary(r: Memory['report']): string {
   const percent = r.budget ? Math.round((r.used / r.budget) * 100) : 0
-  const recent = typeof r.recent_messages === 'number' ? ` The last ${r.recent_messages} passages are included word for word;` : ''
-  const summaries = r.sections.some((s) => s.name === 'Summaries') ? ' older chapters are included as summaries.' : ' nothing older has needed summarising yet.'
-  return `The next turn uses about ${percent}% of this story's memory window.${recent}${summaries} Hover a section name for what it contains.`
+  const summaries = r.sections.some((s) => s.name === 'Summaries') ? ' plus earlier summaries' : ''
+  return `${r.total_messages.toLocaleString()} passages saved on this branch. The next turn includes ${r.recent_messages.toLocaleString()} recent passages${summaries}, using about ${percent}% of the memory window.`
 }
 
 export default function MemoryTab({ adventureId, version, onJump, remember }: Props) {
   const [mem, setMem] = useState<Memory | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const pollRef = useRef<number | null>(null)
+  const [refreshId, setRefreshId] = useState(0)
+  const [progress, setProgress] = useState<[number, number]>()
   const loadGeneration = useRef(0)
 
   const load = useCallback(async () => {
@@ -72,27 +73,44 @@ export default function MemoryTab({ adventureId, version, onJump, remember }: Pr
     }
   }, [adventureId])
 
-  // Refetch on story change; keep polling while a background update runs.
+  // Poll the light state endpoint. Rebuild the full prompt only when the
+  // branch changes, a new summary batch lands, or the update finishes.
   useEffect(() => {
-    let cancelled = false
-    let tries = 0
-    async function tick() {
-      const m = await load()
-      if (!cancelled && m?.pending && tries++ < 40) pollRef.current = window.setTimeout(tick, 1500)
+    const abort = new AbortController()
+    let timer: number | undefined
+    let lastCursor: number | undefined
+    async function tick(first = false) {
+      try {
+        if (!first) {
+          const next = await readBranchState(adventureId, abort.signal)
+          if (abort.signal.aborted) return
+          setProgress(next.history_progress)
+          if (next.pending && next.history_progress?.[0] === lastCursor) {
+            setMem((prev) => prev && ({ ...prev, state: next.state, state_message_id: next.state_message_id, state_source: next.state_source }))
+            timer = window.setTimeout(tick, next.state ? 4500 : 1500)
+            return
+          }
+          lastCursor = next.history_progress?.[0]
+        } else setProgress(undefined)
+        const m = await load()
+        if (!abort.signal.aborted && m?.pending) timer = window.setTimeout(tick, 1500)
+      } catch {
+        if (!abort.signal.aborted) timer = window.setTimeout(() => tick(true), 5000)
+      }
     }
-    tick()
+    void tick(true)
     return () => {
-      cancelled = true
+      abort.abort()
       loadGeneration.current += 1
-      if (pollRef.current) window.clearTimeout(pollRef.current)
+      window.clearTimeout(timer)
     }
-  }, [load, version])
+  }, [load, version, adventureId, refreshId])
 
   async function refresh() {
     setBusy(true)
     try {
       await api.refreshMemory(adventureId)
-      await load()
+      setRefreshId((value) => value + 1)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -172,14 +190,17 @@ export default function MemoryTab({ adventureId, version, onJump, remember }: Pr
         </details> : null}
         {r.dropped_messages > 0 && (
           <p className="text-xs text-amber-400 mt-1">
-            {r.dropped_messages} older message(s) are neither in context nor summarised yet
-            {mem.pending ? ' — summarising now…' : '. Press “Update memory now”.'}
+            {r.dropped_messages.toLocaleString()} older passages are outside this prompt and its summaries. They’re still saved.
+            {!mem.pending && ' Use “Update memory now” to catch up.'}
           </p>
         )}
         <div className="flex items-center gap-2 mt-3">
           <button className="btn" disabled={busy || mem.pending} onClick={refresh}>
             {busy || mem.pending ? '⏳ Updating memory…' : '⟳ Update memory now'}
           </button>
+          {mem.pending && progress && <span className="text-xs text-gray-400" role="status">
+            Earlier passages read · {progress[0].toLocaleString()} / {progress[1].toLocaleString()}
+          </span>}
         </div>
       </section>
 
@@ -324,6 +345,7 @@ function BranchKnowledge({ mem, onJump }: { mem: Memory; onJump: Props['onJump']
   }
   if (state) {
     for (const [name, status] of Object.entries(state.npcs)) person(name).status = status
+    for (const [name, place] of Object.entries(state.whereabouts ?? {})) person(name).status = place
     for (const [name, relation] of Object.entries(state.relationships)) person(name).relationship = relation
     for (const [name, memories] of Object.entries(state.character_memories)) person(name).memories.push(...memories)
     for (const name of state.present) person(name).present = true
@@ -397,11 +419,11 @@ function StateEditor({ adventureId, mem, onSaved }: { adventureId: string; mem: 
     setLastBase(baseKey)
     setDraft(toDraft(base))
   }
-  const dirty = JSON.stringify(fromDraft(draft)) !== JSON.stringify({ ...EMPTY_STATE, ...base })
+  const dirty = JSON.stringify(fromDraft(draft)) !== JSON.stringify(fromDraft(toDraft(base)))
 
   async function save() {
     try {
-      await api.putState(adventureId, fromDraft(draft))
+      await api.putState(adventureId, { ...base, ...fromDraft(draft) })
       setStatus('Saved ✓')
       onSaved()
       setTimeout(() => setStatus(null), 1500)

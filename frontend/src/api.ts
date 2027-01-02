@@ -140,6 +140,7 @@ export type StoryState = {
   scene: string
   present: string[]
   positions: Record<string, string>
+  whereabouts?: Record<string, string>
   mood: string
   pacing: string
   inventory: string[]
@@ -502,7 +503,7 @@ export const api = {
     req<SummaryInfo>(`/adventures/${id}/summaries/${sid}`, { method: 'PATCH', json: { content } }),
   deleteSummary: (id: string, sid: string) => req<{ ok: boolean }>(`/adventures/${id}/summaries/${sid}`, { method: 'DELETE' }),
   refreshMemory: (id: string) =>
-    req<{ state: boolean; summaries: number; merged: number }>(`/adventures/${id}/memory/refresh`, { method: 'POST' }),
+    req<{ pending: boolean }>(`/adventures/${id}/memory/refresh?background=true`, { method: 'POST' }),
   search: (id: string, q: string) => req<SearchHit[]>(`/adventures/${id}/search?q=${encodeURIComponent(q)}`),
 
   scenarios: () => req<Scenario[]>('/scenarios'),
@@ -515,7 +516,7 @@ export const api = {
   aidParse: (file: File, base: AidDraft | null) => {
     const form = new FormData()
     form.append('file', file)
-    form.append('base', base ? JSON.stringify(base) : '')
+    if (base) form.append('draft_file', new Blob([JSON.stringify(base)], { type: 'application/json' }), 'draft.json')
     return req<AidDraft>('/aidungeon/parse', { method: 'POST', body: form })
   },
   aidReview: (draft: AidDraft) => req<AidDraft>('/aidungeon/review', { method: 'POST', json: draft }),

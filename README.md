@@ -4,7 +4,7 @@
 
 Say what you do, and a local AI narrator tells you what happens next. Go back and try a different choice, talk to characters, or write the story yourself. There is no NEXUS account, no subscription and no built-in telemetry.
 
-**[Download for Windows 11](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.8/NEXUS-Dungeon-Setup.exe)** (beta, about 78 MB plus an AI model) · [Release notes](CHANGELOG.md) · [Ask a question](https://github.com/Farenfv/NEXUS-Dungeon/discussions)
+**[Download for Windows 11](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.9/NEXUS-Dungeon-Setup.exe)** (beta, about 78 MB plus an AI model) · [Release notes](CHANGELOG.md) · [Ask a question](https://github.com/Farenfv/NEXUS-Dungeon/discussions)
 
 ![Demo: typing an action, reading the reply, going back to try another choice, then returning to the first version](assets/demo.gif)
 
@@ -18,11 +18,11 @@ Say what you do, and a local AI narrator tells you what happens next. Go back an
 
 ## Start playing
 
-1. [Download Setup](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.8/NEXUS-Dungeon-Setup.exe) and run it.
+1. [Download Setup](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.9/NEXUS-Dungeon-Setup.exe) and run it.
 2. On the last screen, choose **Set up AI**, then **Install & optimize**.
 3. Choose **Play** and start an adventure.
 
-**Windows may warn you** because the installer isn't code-signed. Only download it from this repository. You can compare it with the [SHA-256 checksum](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.8/NEXUS-Dungeon-Setup.exe.sha256) to check the download. [Full install guide](docs/INSTALL-WINDOWS.md)
+**Windows may warn you** because the installer isn't code-signed. Only download it from this repository. You can compare it with the [SHA-256 checksum](https://github.com/Farenfv/NEXUS-Dungeon/releases/download/v1.1.3-beta.9/NEXUS-Dungeon-Setup.exe.sha256) to check the download. [Full install guide](docs/INSTALL-WINDOWS.md)
 
 ## Will it run on my PC?
 

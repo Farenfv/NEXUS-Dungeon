@@ -59,7 +59,7 @@ async def lifespan(app: FastAPI):
     await backups.stop_scheduler()
     await images.stop_worker()
     await memory.stop_prewarm()
-    await memory.wait_idle()
+    await memory.stop_updates()
     # Finishing memory may schedule another speculative story prefill.
     await memory.stop_prewarm()
     # Embedding workers also own SQLite sessions; let them finish before

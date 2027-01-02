@@ -24,6 +24,64 @@ def _words(text):
     return tuple(w.casefold() for w in _WORD.findall(text))
 
 
+_DETAIL = re.compile(
+    r"\b(?:wears?|wore|wearing|dressed|coat|boots?|shirt|cloak|uniform|armor|armour|"
+    r"kneels?|kneeling|kne[l]?t|sits?|sat|sitting|standing|lying|wound\w*|injur\w*|bleed\w*|bandag\w*|"
+    r"carr(?:y|ies|ied)|holds?|held|gave|gives?|hands?|handed|takes?|took|loses?|lost|drops?|dropped|"
+    r"locked?|locks?|hid|hidden|destroy\w*|left|leaves?|depart\w*|arriv\w*|returns?|returned|"
+    r"north|south|east|west|miles?|hours?|days?|dawn|dusk|tomorrow|"
+    r"promis\w*|swore|agreed|refus\w*|decid\w*|trust\w*|forgav\w*|betray\w*|confid\w*|"
+    r"owes?|owed|paid|told|learned|witnessed|knows?|knew)\b", re.I)
+_GENERIC = set("then from with that this there their them they when where what back still into your "
+               "before after around only again about first have does here last just says over through "
+               "while would could which should like turns looks without down some next never other more".split())
+
+
+def scene_evidence(path, request, *, skip=()):
+    """Refresh at most two earlier passages tied to the live subject.
+
+    Quote whole short passages with their speakers intact. These are past
+    events, not a second state tracker. No cached prose survives a branch edit.
+    """
+    if not path or path[-1].role != "ai":
+        return []
+    def topics(text):
+        return {w for w in _words(text) if len(w) >= 3 and w not in _GENERIC and w not in _NOISE
+                and w not in {"and", "was", "his", "her", "she", "for", "had", "but", "has", "out", "now"}
+                and not _DETAIL.fullmatch(w)}
+    target = topics(request[-500:])
+    current = path[-1].content[-720:]
+    focus = topics(current)
+    seen = set(skip)
+    candidates = []
+    for i, row in enumerate(reversed(path[-25:-1])):
+        if row.id in seen or (row.role != "ai" and not (row.role == "user" and row.action_type == "story")):
+            continue
+        for text in reversed(row.content[-1800:].splitlines()):
+            text = text.strip()
+            if not (10 <= len(text) <= 320) or text in current or not _DETAIL.search(text):
+                continue
+            words = topics(text)
+            match = words & (target | focus)
+            if not match:
+                continue
+            # Recency breaks ties. A direct question about an object or person
+            # takes precedence over a less specific scene overlap.
+            score = 4 * bool(words & target) + min(3, len(match)) - i / 8
+            candidates.append((score, i, row.id, text, match))
+    selected, covered, used = [], set(), set()
+    for _, i, source, text, match in sorted(candidates, key=lambda item: -item[0]):
+        if source in seen or text in used or match <= covered:
+            continue
+        seen.add(source)
+        used.add(text)
+        covered.update(match)
+        selected.append((i, source, text))
+        if len(selected) == 2:
+            break
+    return [(source, text) for _, source, text in sorted(selected, reverse=True)]
+
+
 def decision_section(path):
     evidence = []
     seen = set()

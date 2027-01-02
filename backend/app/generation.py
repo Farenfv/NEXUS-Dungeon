@@ -239,6 +239,7 @@ async def _produce(
                 checkpoint_chars = len(snapshot)
 
     waiting_since = None
+    waiting_phase = ""
     async def flush_periodically():
         last_notice = 0
         while True:
@@ -248,10 +249,10 @@ async def _produce(
                 seconds = int(time.monotonic() - waiting_since)
                 if seconds >= last_notice + 5:
                     last_notice = seconds
-                    await q.put(("status", f"Preparing the story · {seconds}s elapsed · long stories can take several minutes on first read."))
+                    await q.put(("status", f"{PHASE_STATUS[waiting_phase]} · {seconds}s elapsed"))
 
     async def run_pass(prompt: list[dict], limit: int, phase: str):
-        nonlocal finish_reason, output_tokens, collected_chars, waiting_since
+        nonlocal finish_reason, output_tokens, collected_chars, waiting_since, waiting_phase
         ensure_prompt_fits(prompt, num_ctx, limit)
         finish_reason = None
         output_tokens = None
@@ -266,7 +267,11 @@ async def _produce(
                     if stop.is_set():
                         return
                     if event.phase and phase == "narration":
-                        waiting_since = time.monotonic() if event.phase in ("processing", "loading") else None
+                        waiting_phase = event.phase
+                        if event.phase in ("processing", "loading"):
+                            waiting_since = waiting_since or time.monotonic()
+                        else:
+                            waiting_since = None
                         await q.put(("status", PHASE_STATUS[event.phase]))
                         continue
                     if event.text:
@@ -315,11 +320,10 @@ async def _produce(
             await q.put(("status", "Checking continuity before showing this reply…"))
         if gpu.busy_exclusive:
             await q.put(("status", f"Waiting for {gpu.exclusive_label or 'image generation'} to finish…"))
-        elif memory.background_busy(adventure_id):
-            await q.put(("status", "Waiting for a memory update to finish its current step…"))
         async with gpu.interactive(), gpu.text():
             if stop.is_set():
                 return
+            await memory.prioritize_narration()
             await run_pass(messages, max_tokens, "narration")
             if buffer_repetition and not stop.is_set() and finish_reason in {None, "stop", "length", "max_tokens"}:
                 first = "".join(collected)

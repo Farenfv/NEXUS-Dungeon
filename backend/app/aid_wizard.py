@@ -479,6 +479,34 @@ def _parse_zip(name: str, data: bytes) -> Draft:
                 d = _merge(d, _json_to_draft(obj, i.filename))
             except HTTPException:
                 d.issues.append(Issue(code="skipped", message=f"Skipped {i.filename}: not an AI Dungeon file"))
+        # Download Adventure splits a single timeline into part-01.md, part-02.md, ...
+        # ZIP order is arbitrary. Keep other exporters' alternative renderings separate.
+        parts = []
+        raw = next((i for i in infos if i.filename.lower().endswith("main_story/raw.txt")), None)
+        if not d.history and raw is None:
+            for item in infos:
+                match = re.fullmatch(r"part[-_ ](\d{1,9})\.(?:md|txt)", PurePosixPath(item.filename).name, re.I)
+                if match and _role_of_text(item.filename) == "story":
+                    parts.append((int(match[1]), item))
+        if parts and len({PurePosixPath(i.filename).parent for _, i in parts}) == 1:
+            parts.sort(key=lambda pair: pair[0])
+            numbers = [n for n, _ in parts]
+            if numbers != list(range(numbers[0], numbers[0] + len(parts))) or numbers[0] > 1:
+                d.issues.append(Issue(code="skipped", severity="warning",
+                                      message="The adventure has missing or repeated part numbers. Check the export."))
+            if sum(i.file_size for _, i in parts) > MAX_FILE:
+                raise HTTPException(413, "The expanded adventure exceeds the import size limit.")
+            history = []
+            for _, item in parts:
+                part = _text_part("story", zf.read(item).decode("utf-8-sig", "replace"), item.filename)
+                if history and part.history:
+                    if part.history[0]["action_type"] == "opening":
+                        part.history[0]["action_type"] = "continue"
+                    part.opening = ""
+                history.extend(part.history)
+                part.history = []
+                d = _merge(d, part)
+            d.history = history
         for i in infos:
             low = i.filename.lower()
             if i.file_size > MAX_TEXT and not low.endswith((".png", ".jpg", ".jpeg", ".webp")):
@@ -491,8 +519,7 @@ def _parse_zip(name: str, data: bytes) -> Draft:
                 if role is None:
                     continue
                 if role == "story":
-                    has_raw = any(x.filename.lower().endswith("main_story/raw.txt") for x in infos)
-                    if d.history or (has_raw and not low.endswith("main_story/raw.txt")):
+                    if d.history or (raw and i is not raw):
                         continue  # prefer JSON history, then the exporter's Raw.txt, over other story text
                 d = _merge(d, _text_part(role, zf.read(i).decode("utf-8-sig", "replace"), i.filename))
             elif low.endswith((".png", ".jpg", ".jpeg", ".webp")) and not d.cover_b64 and i.file_size <= 10 * 1024 * 1024:
@@ -544,11 +571,13 @@ def _finish(d: Draft) -> dict:
 
 
 @router.post("/parse")
-async def parse(file: UploadFile = File(...), base: str = Form("")):
+async def parse(file: UploadFile = File(...), base: str = Form(""), draft_file: UploadFile | None = File(None)):
     """Parse one file and merge it into `base` (the wizard's current draft, JSON)."""
     data = await _read_upload(file, MAX_FILE)
+    # Large adventures exceed the multipart text-field limit when cards are added second.
+    previous = await _read_upload(draft_file, MAX_FILE) if draft_file is not None else base
     try:
-        draft = Draft.model_validate_json(base) if base.strip() else Draft()
+        draft = Draft.model_validate_json(previous) if previous.strip() else Draft()
     except ValidationError as exc:
         raise HTTPException(400, "The wizard sent an invalid draft") from exc
     return _finish(_merge(draft, parse_file(file.filename or "file", data)))

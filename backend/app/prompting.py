@@ -282,8 +282,12 @@ PACING_BY_ACTION = {
     "do": "Respond to what the player actually did, tried or wanted. Show the result and others' reactions without "
           "inventing the player's next step.",
     "story": "Treat the player's addition as canon and continue directly from its last line.",
-    "continue": "Move the scene forward naturally from exactly where the last passage ended: the surroundings and the "
-                "other characters act on their own goals; the player's choices stay open.",
+    "continue": "Pick up the unfinished action or dialogue at the end of the passage. "
+                "The player has given no new action. Stay at their last established position and viewpoint. "
+                "Show what happens around them next. If someone leaves, asks or beckons, leave it to the "
+                "player to decide whether to follow or answer. Move one consequence forward through a character's "
+                "own motives or an ongoing event. Vary the beat instead of repeating the last invitation, "
+                "gesture or scenery. Let surprises grow from established causes.",
 }
 PACING_BY_PHASE = {
     "conversation": "This is a conversation: let it breathe — reactions, subtext and body language over plot jumps.",
@@ -403,12 +407,14 @@ def instructions(adventure: Adventure, adult_mode: bool = False) -> str:
 NARRATION_CRAFT = (
     "Narration craft:\n"
     "- Continuity: begin where the passage ended. No scene jumps, time skips or moves without cause. Time passes "
-    "in proportion to talk, work, travel and rest. Keep the time of day unless enough time passes. Respect schedules.\n"
+    "in proportion to talk, work, travel and rest. Keep the time of day unless enough time passes. Respect schedules. "
+    "Use established routes, distances and obstacles. A destination is not an arrival.\n"
     "- Pacing: let each scene move at its natural speed. Play out meaningful beats; compress uneventful time the "
     "player has committed to. Quiet beats and settled outcomes don't need a new crisis.\n"
     "- Characters: keep distinct voices, relationships and boundaries. Let them take initiative on- or off-screen "
     "according to their goals, routines and elapsed time. Reveal relevant changes through evidence. They know only "
-    "what they witnessed or were told, never private thoughts; don't re-ask settled questions.\n"
+    "what they witnessed or were told, never private thoughts; don't re-ask settled questions. Let trust, tensions "
+    "and loyalties change through specific choices. Carry their consequences into later encounters.\n"
     "- Player agency: leave the player's choices, speech, thoughts and feelings to them.\n"
     "- Physical continuity: track arrivals, departures, positions, posture, injuries, clothing and objects from the "
     "latest prose. The tracked cast may be incomplete. Keep stable features, but continuity of identity does not "
@@ -438,7 +444,7 @@ def essentials_section(adventure: Adventure) -> str:
     return "## Plot essentials (always true)" + NL + pe if pe else ""
 
 
-def state_section(state: dict | None, *, heading: str = "Current state (tracked)") -> str:
+def state_section(state: dict | None, *, heading: str = "Current state (tracked; latest prose and player corrections take priority)") -> str:
     if not state:
         return ""
     lines = []
@@ -550,15 +556,20 @@ def build_messages(
                            overrides["recalled"] if "recalled" in overrides else recall_section(recalled or []),
                            overrides.get("latest_exchange", "")) if p]
 
+    # A long chain of Continue turns is one assistant message. Join once
+    # instead of copying the entire growing transcript for each passage.
+    narration = []
     for m in recent:
         raw = (history_overrides or {}).get(m.id, m.content)
         if m.role == "user":
+            if narration:
+                msgs.append({"role": "assistant", "content": (NL + NL).join(narration)})
+                narration.clear()
             msgs.append({"role": "user", "content": format_user_turn(m.action_type, raw, player, for_narrator=True)})
-        elif msgs[-1]["role"] == "assistant":
-            # Merge consecutive narration so roles alternate cleanly.
-            msgs[-1]["content"] += NL + NL + raw
         else:
-            msgs.append({"role": "assistant", "content": raw})
+            narration.append(raw)
+    if narration:
+        msgs.append({"role": "assistant", "content": (NL + NL).join(narration)})
 
     # Chat models need a user turn to answer: nudge for "continue" / empty story.
     if msgs[-1]["role"] != "user":
@@ -580,7 +591,7 @@ def build_messages(
     note_block = overrides.get("note", f"(Author's note: {note} — style guidance for the narrator; follow it, never mention it.)" if note else "")
     if note_block:
         content += NL + NL + note_block
-    variety = overrides.get("variety", _variety(recent, characters))
+    variety = overrides["variety"] if "variety" in overrides else _variety(recent, characters)
     if variety:
         content += NL + NL + variety
     pacing = overrides["pacing"] if "pacing" in overrides else pacing_note(recent, state)

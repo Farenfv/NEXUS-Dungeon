@@ -9,13 +9,13 @@ export function useSavedResource<T>(load: (signal: AbortSignal) => Promise<T>, p
   useEffect(() => {
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
-    const expires = Date.now() + 30_000
+    let polls = 0
     async function request() {
       try {
         const data = await load(abort.signal)
         if (abort.signal.aborted) return
         setResource({ data })
-        if (poll?.(data) && Date.now() < expires) timer = setTimeout(request, 1500)
+        if (poll?.(data)) timer = setTimeout(request, polls++ < 8 ? 1500 : 5000)
       } catch (e) {
         if (!abort.signal.aborted) setResource({ error: (e as Error).message })
       }

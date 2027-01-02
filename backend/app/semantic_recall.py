@@ -160,9 +160,12 @@ class SemanticEngine:
         unique = list(dict.fromkeys(keys))
         for start in range(0, len(unique), 900):
             chunk = unique[start:start + 900]
+            # SQLite can otherwise walk the entire model cache and parse
+            # the JSON array again for every saved vector. Drive lookups
+            # from the requested keys into the (model, hash) primary key.
             for key, blob in db.execute(
-                    "SELECT v.hash, v.vector FROM vectors AS v JOIN json_each(?) AS j ON j.value = v.hash "
-                    "WHERE v.model = ?", (json.dumps(chunk), self.model_key)):
+                    "SELECT v.hash, v.vector FROM json_each(?) AS j CROSS JOIN vectors AS v "
+                    "WHERE v.model = ? AND v.hash = j.value", (json.dumps(chunk), self.model_key)):
                 if blob is not None and len(blob) == 384 * 4:
                     vector = np.frombuffer(blob, dtype="<f4").copy()
                     if np.isfinite(vector).all() and 0.99 < np.linalg.norm(vector) < 1.01:
@@ -283,9 +286,9 @@ async def _scoped_rows(session, adventure_id, eligible):
     """Authoritative, adventure-scoped live rows for the eligible branch, newest first."""
     from sqlalchemy import text
     return list(await session.execute(text(
-        "SELECT m.id, substr(m.content,1,:chars) AS content FROM messages AS m "
-        "JOIN json_each(:eligible) AS e ON e.key = m.id "
-        "WHERE m.adventure_id = :adventure ORDER BY CAST(e.value AS INTEGER) DESC, m.id LIMIT :cap"
+        "SELECT m.id, substr(m.content,1,:chars) AS content FROM json_each(:eligible) AS e "
+        "CROSS JOIN messages AS m WHERE m.id = e.key AND m.adventure_id = :adventure "
+        "ORDER BY CAST(e.value AS INTEGER) DESC, m.id LIMIT :cap"
     ), {"eligible": json.dumps(eligible), "adventure": adventure_id,
         "chars": MAX_TEXT_CHARS, "cap": MAX_SCOPE_PASSAGES}))
 

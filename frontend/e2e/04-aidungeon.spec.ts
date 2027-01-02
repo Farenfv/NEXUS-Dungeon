@@ -146,6 +146,28 @@ test('multiple-choice scenario: pick an option, save without playing', async ({ 
   await expect(page.locator('main').getByRole('button', { name: /Pick a Path — Thief/ })).toBeVisible()
 })
 
+test('numbered adventure with cards continues at the end of the last part', async ({ page }) => {
+  await openWizardFromScenarios(page)
+  const zip = storeZip({
+    'part-04.md': 'The ship reaches port.',
+    'part-01.md': 'The harbor is quiet.\n> You board the ship.',
+    'part-03.md': 'A gull calls.\n> You lower the sail.',
+    'part-02.md': 'The sails rise.\n> You steer north.',
+  })
+  await page.getByTestId('aid-add-file').setInputFiles(tempFile('voyage.zip', zip))
+  await expect(page.getByTestId('aid-summary')).toContainText('7 story turns')
+  await page.getByTestId('aid-add-file').setInputFiles(tempFile('cards.json', JSON.stringify(CARDS)))
+  await expect(page.getByTestId('aid-summary')).toContainText('2 story cards')
+  await expect(page.getByTestId('aid-summary')).toContainText('7 story turns')
+  await next(page).click()
+  await wizard(page).getByRole('textbox', { name: 'Title', exact: true }).fill('Four chapters')
+  await next(page).click()
+  await wizard(page).getByLabel('Story model').selectOption('fake-model')
+  await wizard(page).getByRole('button', { name: '▶ Import & Play' }).click()
+  await expect(passage(page, 'The ship reaches port.')).toBeVisible()
+  await expect(passage(page, 'The harbor is quiet.')).toBeVisible()
+})
+
 test('continue an exported adventure from a zip, with the chosen model', async ({ page }) => {
   await openWizardFromScenarios(page)
   const zip = storeZip({

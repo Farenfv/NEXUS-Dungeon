@@ -258,8 +258,9 @@ async def get_status(adventure_id: str, message_id: str | None = None,
 @router.get("/adventures/{adventure_id}/story", response_model=StoryOut)
 async def get_story(adventure_id: str, session: AsyncSession = Depends(get_session)):
     adv = await _get_adv(session, adventure_id)
-    result = story_out(adv, await load_tree(session, adventure_id))
-    memory.request_prewarm(adventure_id)
+    tree = await load_tree(session, adventure_id)
+    result = story_out(adv, tree)
+    await memory.prepare_story(session, adv, tree.path_to(adv.head_id))
     return result
 
 

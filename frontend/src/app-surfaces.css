@@ -265,6 +265,10 @@
 .nx-settings-sheet .settings-section[hidden] { display: none; }
 .nx-settings-sheet .settings-section .settings-section { max-width: none; }
 .nx-settings-sheet .settings-intro { margin: 0 0 2px; }
+.mobile-pairing { display: flex; align-items: flex-start; gap: 16px; padding: 20px; border: 1px solid var(--nx-line); background: var(--nx-panel); border-radius: 12px; }
+.mobile-pairing > svg { flex: none; color: var(--nx-accent); }
+.mobile-pairing p { line-height: 1.6; color: var(--nx-muted); margin: 6px 0 16px; }
+.mobile-pairing a { display: inline-flex; text-decoration: none; align-items: center; }
 .nx-settings-sheet .settings-intro h4 { margin: 0 0 6px; color: var(--nx-text); font: 400 26px/1.15 var(--nx-font-display); text-transform: none; letter-spacing: 0; }
 .nx-settings-sheet .settings-intro p { margin: 0; max-width: 64ch; color: var(--nx-muted); font-size: 13.5px; line-height: 1.6; }
 .settings-field { display: flex; flex-direction: column; min-width: 0; }

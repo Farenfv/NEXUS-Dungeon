@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type ActionType, type StoryNode, type Adventure, type ExportFormat, type ImageJob, type ImageProfile, type ImageSize, type Story, type TurnMechanics, ApiError, api, exportUrl, isPending, streamSSE } from '../api'
 import AdventurePanel, { type AdventureTab } from './AdventurePanel'
 import { ManuscriptWorkspace } from './adaptive/ReadingWorkspaces'
@@ -82,7 +82,22 @@ type StoryListProps = {
 /** The passage list renders only when the story, images or busy state change —
  * never while the player types or tokens stream (those live in GameView). */
 const StoryList = memo(function StoryList({ path, disabled, rememberDisabled, headId, canReplay, imagesByMessage, turnMechanics, live, adventureId, onCorrection, busyRef, onOpenImage, speakers }: StoryListProps) {
-  return <>{path.map((n) => [
+  // Paint the current scene first. React can interrupt mounting older
+  // Markdown passages for typing or a new turn. Keep stable passage keys
+  // when prepending them so an edit or selection survives.
+  const complete = useDeferredValue(path.length > 0, false)
+  const rows = complete || path.length <= 200 ? path : path.slice(-60)
+  return <>{rows.map((n) => <StoryRow key={n.id}
+    n={n} disabled={disabled} rememberDisabled={rememberDisabled} headId={n.id === headId ? headId : undefined}
+    canReplay={canReplay} images={imagesByMessage.get(n.id) ?? NO_IMAGES}
+    turnMechanics={turnMechanics?.messageId === n.id ? turnMechanics : null}
+    live={live} adventureId={adventureId} onCorrection={onCorrection} busyRef={busyRef}
+    onOpenImage={onOpenImage} speakers={n.role === 'ai' ? speakers : undefined} />)}</>
+})
+
+type StoryRowProps = Omit<StoryListProps, 'path' | 'imagesByMessage'> & { n: StoryNode; images: ImageJob[] }
+const StoryRow = memo(function StoryRow({ n, disabled, rememberDisabled, headId, canReplay, images, turnMechanics, live, adventureId, onCorrection, busyRef, onOpenImage, speakers }: StoryRowProps) {
+  return <>
     <MessageItem
       key={n.id}
       node={n}
@@ -101,13 +116,13 @@ const StoryList = memo(function StoryList({ path, disabled, rememberDisabled, he
         const latest = live.current.head
         if (latest && !busyRef.current) onCorrection({ headId: latest.id, passageId: n.id, selected, excerpt: selected || n.content.slice(0, 480) })
       }}
-      images={imagesByMessage.get(n.id) ?? NO_IMAGES}
+      images={images}
       onIllustrate={() => live.current.illustrate(n.id)}
       onOpenImage={onOpenImage}
       speakers={n.role === 'ai' ? speakers : undefined}
-    />,
-    turnMechanics?.messageId === n.id && <MechanicsNote key={`${n.id}:mechanics`} {...turnMechanics} />,
-  ])}</>
+    />
+    {turnMechanics && <MechanicsNote {...turnMechanics} />}
+  </>
 })
 const NATIVE_AUTOSIZE = typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content')
 
@@ -266,7 +281,14 @@ export default function GameView({ adventure, onChanged, onOpen }: Props) {
   const loadImages = useCallback(async () => {
     try {
       const list = await api.images(adventure.id)
-      setImages(list)
+      setImages(prev => {
+        const old = new Map(prev.map(job => [job.id, job]))
+        const next = list.map(job => {
+          const prior = old.get(job.id)
+          return prior && JSON.stringify(prior) === JSON.stringify(job) ? prior : job
+        })
+        return next.length === prev.length && next.every((job, i) => job === prev[i]) ? prev : next
+      })
       return list
     } catch {
       return []

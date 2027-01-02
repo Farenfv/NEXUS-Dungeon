@@ -183,6 +183,30 @@ def test_import_and_play_fills_placeholders_and_protects_existing(client):
     assert client.get(f"/api/adventures/{existing['id']}/story").json() == before
 
 
+def test_numbered_adventure_and_cards_large_draft_in_either_order(client):
+    parts = {f"folder/part-{n}.md": f"# Title\nPage {n}\n> I wait\n" + "Rain falls. " * 9200
+             for n in (10, 1, 4, 2, 5, 3, 7, 6, 9, 8)}
+    parts["folder/Readable.txt"] = "Duplicate rendering."
+    archive = _zip(parts)
+    cards = json.dumps(OFFICIAL_CARDS)
+    d = _parse(client, "adventure.zip", archive).json()
+    assert len(json.dumps(d)) > 1024 * 1024
+    r = client.post("/api/aidungeon/parse", files={
+        "file": ("cards.json", cards), "draft_file": ("draft.json", json.dumps(d), "application/json")})
+    assert r.status_code == 200
+    combined = r.json()
+    other = _parse(client, "adventure.zip", archive, _parse(client, "cards.json", cards).json()).json()
+    assert combined["history"] == other["history"]
+    assert len(combined["story_cards"]) == len(other["story_cards"]) == 2
+    out = _save(client, combined, authorization="own", play=True).json()
+    story = client.get(f"/api/adventures/{out['adventure']['id']}/story").json()
+    path = story["path"]
+    assert len(path) == 30 and path[-1]["id"] == story["head_id"]
+    assert [m["content"] for m in path[::3]] == [f"Page {n}" for n in range(1, 11)]
+    assert [m["action_type"] for m in path[::3]] == ["opening"] + ["continue"] * 9
+    assert all(m["content"] == t["content"] for m, t in zip(path, d["history"]))
+
+
 def test_continue_exported_adventure_with_history(client):
     adv = {"title": "The Vault", "memory": "You are Kara.", "storyCards": OFFICIAL_CARDS[:1],
            "actions": [{"text": "You stand before the crypt.", "type": "start"}, {"text": "\n> You open the door.\n", "type": "do"},

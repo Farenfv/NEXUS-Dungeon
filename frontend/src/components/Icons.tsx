@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
 
-export type IconName = 'book' | 'compass' | 'grid' | 'settings' | 'menu' | 'close' | 'plus' | 'arrow' | 'search' | 'download' | 'chevron' | 'undo' | 'redo' | 'retry' | 'pen' | 'sparkle' | 'more' | 'send' | 'image' | 'sliders' | 'down' | 'stop' | 'home' | 'upload' | 'layers' | 'user' | 'cpu' | 'mic' | 'info' | 'archive' | 'shield' | 'clock' | 'collapse' | 'expand' | 'copy' | 'check' | 'play' | 'feather' | 'alert' | 'globe' | 'heart' | 'external'
+export type IconName = 'phone' | 'book' | 'compass' | 'grid' | 'settings' | 'menu' | 'close' | 'plus' | 'arrow' | 'search' | 'download' | 'chevron' | 'undo' | 'redo' | 'retry' | 'pen' | 'sparkle' | 'more' | 'send' | 'image' | 'sliders' | 'down' | 'stop' | 'home' | 'upload' | 'layers' | 'user' | 'cpu' | 'mic' | 'info' | 'archive' | 'shield' | 'clock' | 'collapse' | 'expand' | 'copy' | 'check' | 'play' | 'feather' | 'alert' | 'globe' | 'heart' | 'external'
 const paths: Record<IconName, React.ReactNode> = {
+  phone: <><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M11 18h2" /></>,
   book: <><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Z" /><path d="M12 5v15" /></>,
   compass: <><circle cx="12" cy="12" r="9" /><path d="m16 8-3 5-5 3 3-5 5-3Z" /></>,
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,

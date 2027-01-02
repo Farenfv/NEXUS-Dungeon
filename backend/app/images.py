@@ -35,7 +35,7 @@ from .illustration_context import build_visual_context, load_source, scene_cast
 from .models import Adventure, Character, ImageAsset, Message
 from .schemas import ImageOut as BaseImageOut, ImageRequest as BaseImageRequest
 from .settings import all_settings, get_setting, set_setting
-from .story import StoryTree
+from .story import load_path
 
 log = logging.getLogger("nexus.images")
 IMAGE_DIR = STORE_DIR / "images"
@@ -377,6 +377,8 @@ _cancels: dict[str, asyncio.Event] = {}
 _preparing: dict[str, asyncio.Task] = {}
 _batch_wait_task: asyncio.Task | None = None
 _batch_wait_ids: set[str] = set()
+_auto_images: dict[str, float] = {}
+AUTO_QUIET_SECONDS = 7.0
 
 
 def _notify() -> None:
@@ -615,9 +617,19 @@ async def _render_batch(batch: list[tuple[ImageAsset, Adventure]], started: dict
 async def _queued_ids() -> list[str]:
     async def read():
         async with SessionLocal() as s:
-            rows = await s.execute(select(ImageAsset.id).where(ImageAsset.status == "queued").order_by(ImageAsset.created_at).limit(32))
+            rows = await s.execute(select(ImageAsset.id).where(ImageAsset.status == "queued").order_by(ImageAsset.created_at))
             return [r[0] for r in rows]
     return await _drain_io(read())
+
+
+async def _ready_images() -> list[str]:
+    ids = await _queued_ids()
+    now = time.monotonic()
+    # Explicit requests bypass the quiet period. Automatic portraits and
+    # interval illustrations should not swap out the narrator between turns.
+    return [job for job in ids if job not in _auto_images or (
+        not gpu.interactive_busy and now - max(_auto_images[job], gpu.last_interactive) >= AUTO_QUIET_SECONDS
+    )][:32]
 
 
 async def _loop() -> None:
@@ -625,20 +637,31 @@ async def _loop() -> None:
         # Clear before the DB scan, not after: enqueue between scan and wait
         # must not lose its notification.
         _wake.clear()
-        ids = await _queued_ids()
+        ids = await _ready_images()
         if not ids:
-            await _wake.wait()
+            if _auto_images:
+                try:
+                    await asyncio.wait_for(_wake.wait(), timeout=1)
+                except asyncio.TimeoutError:
+                    pending = set(_auto_images)
+                    queued = set(await _queued_ids())
+                    for job in pending.difference(queued):
+                        _auto_images.pop(job, None)
+            else:
+                await _wake.wait()
             continue
         # Prompt everything that's queued while the story model is still
         # loaded, then render them all in one GPU swap.
         started = {i: time.monotonic() for i in ids}
         batch = []
         for i in ids:
+            _auto_images.pop(i, None)
             prepared = await _run_prepare(i, started[i])
             if prepared:
                 batch.append(prepared)
         # Jobs that arrived while we were prompting join this batch too.
-        for i in (await _queued_ids())[:max(0, 32 - len(batch))]:
+        for i in (await _ready_images())[:max(0, 32 - len(batch))]:
+            _auto_images.pop(i, None)
             started[i] = time.monotonic()
             prepared = await _run_prepare(i, started[i])
             if prepared:
@@ -677,6 +700,7 @@ async def stop_worker() -> None:
             pass
         _worker = None
     _cancels.clear()
+    _auto_images.clear()
     _preparing.clear()
     _fresh_prompts.clear()
     _prompt_cache.clear()
@@ -690,13 +714,13 @@ async def queue_portraits(adventure_id: str, character_ids: list[str]) -> list[s
     queued = []
     for cid in character_ids:
         try:
-            queued.append((await enqueue(adventure_id, ImageRequest(kind="portrait", character_id=cid))).id)
+            queued.append((await enqueue(adventure_id, ImageRequest(kind="portrait", character_id=cid), automatic=True)).id)
         except Exception:  # noqa: BLE001
             log.exception("automatic portrait failed to queue for %s", cid)
     return queued
 
 
-async def enqueue(adventure_id: str, req: ImageRequest) -> ImageAsset:
+async def enqueue(adventure_id: str, req: ImageRequest, *, automatic: bool = False) -> ImageAsset:
     if req.kind == "custom" and not req.prompt.strip():
         raise HTTPException(422, "Describe the image you want.")
     async with SessionLocal() as s:
@@ -714,6 +738,9 @@ async def enqueue(adventure_id: str, req: ImageRequest) -> ImageAsset:
                          character_id=req.character_id, user_prompt=req.prompt, width=w, height=h,
                          seed=random.randint(1, 2**31 - 1), steps=steps, status="queued")
         s.add(job)
+        if automatic:
+            await s.flush()
+            _auto_images[job.id] = time.monotonic()
         await s.commit()
         await s.refresh(job)
     _notify()
@@ -726,12 +753,11 @@ async def maybe_auto_illustrate(adventure_id: str, message_id: str) -> None:
             adv = await s.get(Adventure, adventure_id)
             if adv is None or adv.auto_illustrate_every <= 0:
                 return
-            msgs = (await s.execute(select(Message).where(Message.adventure_id == adventure_id))).scalars().all()
-            path = StoryTree(list(msgs)).path_to(message_id)
+            path = await load_path(s, adventure_id, message_id)
             n_ai = sum(1 for m in path if m.role == "ai")
             if n_ai % adv.auto_illustrate_every != 0:
                 return
-        await enqueue(adventure_id, ImageRequest(kind="scene", message_id=message_id))
+        await enqueue(adventure_id, ImageRequest(kind="scene", message_id=message_id), automatic=True)
     except Exception:  # noqa: BLE001 — never break a story turn over an illustration
         log.exception("auto-illustrate failed")
 

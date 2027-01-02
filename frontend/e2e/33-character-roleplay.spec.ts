@@ -42,6 +42,24 @@ const draft = 'Keep this separate free-form draft.'
 const maraLine = 'Did the ferry leave before dark?'
 const orinLine = 'Can I buy a ticket for tomorrow?'
 
+test('cast distinguishes an exit from an unconfirmed location during catch-up', async ({ page }) => {
+  const a = await seed(page, 'A crowded wharf')
+  const state = await (await page.request.get(`${a.url}/state`)).json()
+  state.pending = true
+  state.history_progress = [30, 100]
+  state.state.present = ['Mara']
+  state.state.whereabouts = { Orin: 'Left the room' }
+  await page.route(`**${a.url}/state`, (route) => route.fulfill({ json: state }))
+  await page.goto(`/#adventure/${a.id}`)
+  const cast = page.locator('.rp-cast')
+  await expect(cast).toContainText('In the scene')
+  await expect(cast).toContainText('Away from the scene')
+  state.pending = false
+  state.state.whereabouts = {}
+  await expect(cast).toContainText('Presence unknown')
+  await expect(cast).not.toContainText('Away from the scene')
+})
+
 test('speech attribution uses the spoken line, not a name mentioned inside it', async ({ page }) => {
   const opening = '“Mara says the gate is locked,” Orin told you.\n\n“Orin said to wait,” Mara replies.\n\n“Anyone there?” The wind dies.'
   const a = await seed(page, 'Who said it at the gate?', opening)

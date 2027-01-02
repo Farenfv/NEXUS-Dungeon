@@ -291,6 +291,9 @@ def stage_desktop(root: Path, payload: Path, cache: Path, env) -> None:
          '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
          *('/reference:' + str(desktop / name) for name in libraries),
          root / 'installer/NexusDesktop.cs'], env)
+    run([compiler, '/nologo', '/target:exe', '/platform:x64', '/optimize+',
+         '/out:' + str(desktop / 'NEXUS-Phone-Link.exe'), '/win32icon:' + str(icon),
+         '/reference:System.Web.Extensions.dll', root / 'mobile/pc/PhoneLink.cs'], env)
 
 
 def prepare_distribution_payload(payload: Path) -> None:

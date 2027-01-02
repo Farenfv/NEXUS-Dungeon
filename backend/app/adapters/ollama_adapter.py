@@ -139,7 +139,10 @@ class OllamaAdapter(ModelAdapter):
         # Auto placement leaves too little headroom for long prompt checkpoints.
         if (os.environ.get("NEXUS_RP_5080") == "1" and
                 model.casefold() == "hf.co/ricardoestep/rpbizkit-gemma4-v2-26b-a4b-gguf:q4_k_m"):
-            options.update(num_batch=512, num_gpu=18 if (num_ctx or 0) <= 131072 else 15)
+            # A larger prefill batch speeds up the first read on this card.
+            # Keep the extra headroom for longer windows and checkpoints.
+            options.update(num_batch=1024 if (num_ctx or 0) <= 131072 else 512,
+                           num_gpu=18 if (num_ctx or 0) <= 131072 else 15)
         payload = {"model": model, "messages": messages, "stream": stream, "options": options}
         if self._think_supported.get(model, True):
             # Reasoning is returned in a separate field and never reaches the story.

@@ -1,5 +1,22 @@
 import { expect, test } from '@playwright/test'
 
+test('the desktop reader offers Phone Link in Settings without sharing it with the phone', async ({ page }) => {
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+  const mobile = settings.getByRole('button', { name: 'Mobile', exact: true })
+  await page.goto('/')
+  await page.getByRole('button', { name: /⚙ Settings/ }).click()
+  await expect(settings).toBeVisible()
+  await expect(mobile).toHaveCount(0)
+  await page.addInitScript(() => { Object.assign(window, { nexusDesktopPhoneLink: true }) })
+  await page.reload()
+  await page.getByRole('button', { name: /⚙ Settings/ }).click()
+  await mobile.click()
+  await expect(settings.getByRole('link', { name: 'Connect to mobile' })).toHaveAttribute('href', '/__nexus_connect_mobile')
+  await expect(settings).toContainText('Play from PC')
+  await settings.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(settings).toHaveCount(0)
+})
+
 test('response length accepts exact values and a blank entry restores 160 without corrupting other settings', async ({ page }) => {
   const models = await page.request.get('/api/models')
   expect((await models.json()).models).toEqual(['fake-model'])

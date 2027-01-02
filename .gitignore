@@ -33,6 +33,9 @@ frontend/playwright-report/
 frontend/*.log
 frontend/e2e-results*/
 frontend/shots/
-mobile/
+mobile/*
+!mobile/pc/
+mobile/pc/*
+!mobile/pc/PhoneLink.cs
 companion/
 NEXUS Dungeon Release/

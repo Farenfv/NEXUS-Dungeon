@@ -17,6 +17,39 @@ internal sealed class NexusDesktop : Form
     private readonly bool launcher;
     private readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
     private int outcome = 0;
+    private Process phoneLink;
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr handle);
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr handle, int command);
+
+    private void ConnectMobile()
+    {
+        try
+        {
+            if (phoneLink != null && !phoneLink.HasExited)
+            {
+                phoneLink.Refresh();
+                var handle = phoneLink.MainWindowHandle;
+                if (handle != IntPtr.Zero)
+                {
+                    ShowWindow(handle, 9);
+                    SetForegroundWindow(handle);
+                }
+                else MessageBox.Show(this, "Phone Link is open. Select it on the taskbar to see your code.", Text);
+                return;
+            }
+            if (phoneLink != null) phoneLink.Dispose();
+            var helper = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "NEXUS-Phone-Link.exe");
+            phoneLink = Process.Start(new ProcessStartInfo(helper, "--reader " + origin.Port)
+                { UseShellExecute = true, WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory });
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show(this, "Could not open Phone Link. " + e.Message, Text);
+        }
+    }
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -105,10 +138,19 @@ internal sealed class NexusDesktop : Form
             core.Settings.IsWebMessageEnabled = false;
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.AreDevToolsEnabled = false;
+            if (!launcher)
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "if (window === window.top) window.nexusDesktopPhoneLink = true;");
             core.NavigationStarting += (sender, args) =>
             {
                 Uri url;
-                if (Uri.TryCreate(args.Uri, UriKind.Absolute, out url) && IsLocal(url)) return;
+                if (Uri.TryCreate(args.Uri, UriKind.Absolute, out url) && IsLocal(url))
+                {
+                    if (url.PathAndQuery != "/__nexus_connect_mobile") return;
+                    args.Cancel = true;
+                    if (!launcher && args.IsUserInitiated && !args.IsRedirected) BeginInvoke((Action)ConnectMobile);
+                    return;
+                }
                 args.Cancel = true;
                 if (args.IsUserInitiated && !args.IsRedirected) OpenLink(args.Uri, true);
             };

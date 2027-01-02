@@ -55,6 +55,7 @@ backend/app/import_compatibility.py
 backend/app/main.py
 backend/app/mechanics.py
 backend/app/memory.py
+backend/app/scene_presence.py
 backend/app/models.py
 backend/app/narrative_status.py
 backend/app/prompting.py
@@ -126,6 +127,8 @@ backend/tests/test_comfy_cancellation.py
 backend/tests/test_content_controls.py
 backend/tests/test_context_accounting_speed.py
 backend/tests/test_context_hardening.py
+backend/tests/test_continue_priority.py
+backend/tests/test_beta9.py
 backend/tests/test_discover.py
 backend/tests/test_discover_adult_preference.py
 backend/tests/test_doctor.py
@@ -328,6 +331,7 @@ frontend/vite.config.ts
 installer/NEXUS-Dungeon.iss
 installer/Nexus.ico
 installer/NexusDesktop.cs
+mobile/pc/PhoneLink.cs
 installer/SetupPanel.png
 installer/SetupMark.png
 installer/THIRD-PARTY-NOTICES.txt

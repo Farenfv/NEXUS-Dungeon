@@ -108,7 +108,8 @@ function useScene(adventureId: string, story: Story, version: number) {
   return useMemo(() => {
     const state = tracked.state
     const present = new Set((state?.present ?? []).map(nameKey))
-    const known = new Set([...(state?.present ?? []), ...(state?.party ?? []), ...Object.keys(state?.npcs ?? {}), ...Object.keys(state?.relationships ?? {}), ...Object.keys(state?.character_memories ?? {})].map(nameKey))
+    const away = new Set(Object.keys(state?.whereabouts ?? {}).map(nameKey))
+    const known = new Set([...(state?.present ?? []), ...away, ...(state?.party ?? []), ...Object.keys(state?.npcs ?? {}), ...Object.keys(state?.relationships ?? {}), ...Object.keys(state?.character_memories ?? {})].map(nameKey))
     const characters = (cast.data ?? []).filter((c) => c.name.trim() && (!c.auto_created || known.has(nameKey(c.name))))
     const counts = new Map<string, number>()
     for (const c of characters) counts.set(nameKey(c.name), (counts.get(nameKey(c.name)) ?? 0) + 1)
@@ -116,12 +117,15 @@ function useScene(adventureId: string, story: Story, version: number) {
     // Present characters first, then the rest in saved order; the player last.
     const order = (c: Character) => c.is_player ? 2 : present.has(nameKey(c.name)) ? 0 : 1
     const sorted = [...characters].sort((a, b) => order(a) - order(b))
-    return { cast, tracked, characters: sorted, present, cueFor }
+    return { cast, tracked, characters: sorted, present, away, cueFor }
   }, [cast, tracked])
 }
 
-function presence(c: Character, present: Set<string>) {
-  return c.is_player ? 'You' : present.has(nameKey(c.name)) ? 'In the scene' : 'Not placed here'
+function presence(c: Character, scene: ReturnType<typeof useScene>) {
+  if (c.is_player) return 'You'
+  if (scene.present.has(nameKey(c.name))) return 'In the scene'
+  if (scene.away.has(nameKey(c.name))) return 'Away from the scene'
+  return scene.tracked.pending && !scene.tracked.state ? 'Checking scene…' : 'Presence unknown'
 }
 
 export function RoleplayWorkspace({ adventureId, story, version, open, disabled, error, onOpen, onClose, onCharacters, onJump, onListen, onSay, talkTo, onTalkTo, onPortrait, voices, onVoice }: Props) {
@@ -167,7 +171,7 @@ export function RoleplayWorkspace({ adventureId, story, version, open, disabled,
   return <>
     <div className="xp-rails">
     <Rail side="left" label="Cast" eyebrow="Character Roleplay" title="Cast" className="rp-rail">
-      <SourceNote story={story} source={scene.tracked.source} pending={scene.tracked.pending} error={scene.tracked.error} loaded={scene.tracked.loaded} onJump={onJump} retry={scene.tracked.retry} what="Presence tracked" />
+      <SourceNote story={story} source={scene.tracked.source} pending={scene.tracked.pending && !scene.tracked.catchingUp} error={scene.tracked.error} loaded={scene.tracked.loaded} onJump={onJump} retry={scene.tracked.retry} what="Presence tracked" />
       {scene.cast.error ? <p className="xp-source is-error">Can’t read the cast: {scene.cast.error} <button type="button" className="xp-link" onClick={scene.cast.retry}>Try again</button></p>
         : !scene.cast.data ? <p className="xp-source">Reading cast…</p>
           : !scene.characters.length ? <Empty>No character profiles yet. <button type="button" className="xp-link" onClick={onCharacters}>Add a character</button></Empty>
@@ -177,7 +181,7 @@ export function RoleplayWorkspace({ adventureId, story, version, open, disabled,
                 <button type="button" className="rp-cast-row" aria-pressed={focused?.id === c.id} data-talking={talkTo?.id === c.id || undefined} onClick={() => choose(c)}>
                   <Avatar name={c.name} portraitId={c.portrait_id} size="md" tone={scene.present.has(nameKey(c.name)) ? 'present' : c.is_player ? 'player' : undefined} />
                   <span className="rp-cast-text"><span className="rp-cast-name">{c.name}</span>
-                    <span className="rp-cast-presence">{presence(c, scene.present)}{talkTo?.id === c.id ? ' · talking' : !addressable && !c.is_player ? ' · can’t be addressed by name' : ''}</span></span>
+                    <span className="rp-cast-presence">{presence(c, scene)}{talkTo?.id === c.id ? ' · talking' : !addressable && !c.is_player ? ' · can’t be addressed by name' : ''}</span></span>
                 </button>
               </li>
             })}</ul>}
@@ -185,7 +189,7 @@ export function RoleplayWorkspace({ adventureId, story, version, open, disabled,
       {(state?.location || state?.scene || state?.mood) && <Section title="The scene">
         <dl className="xp-stat-grid">{([['Where', state?.location], ['Scene', state?.scene], ['Mood', state?.mood]] as [string, string | undefined][]).filter(([, v]) => v).map(([label, value]) => <div key={label} className="xp-stat"><dt>{label}</dt><dd className="rp-scene-value">{value}</dd></div>)}</dl>
       </Section>}
-      <p className="xp-footnote">Choose someone to talk to: your Say turns are addressed to them. Presence comes from tracked state, never from a guess; the narrator decides who hears and answers.</p>
+      <p className="xp-footnote">Choose who to address when you use Say. The narrator decides who hears and answers.</p>
     </Rail>
     <Rail side="right" label="Character card" eyebrow="Character card" title={focused ? focused.name : 'No one selected'} actions={tools} className="rp-rail">
       {!focused ? <Empty>Choose someone from the cast to see their card.</Empty> : <>
@@ -193,7 +197,7 @@ export function RoleplayWorkspace({ adventureId, story, version, open, disabled,
           <Avatar name={focused.name} portraitId={focused.portrait_id} size="xl" tone={scene.present.has(nameKey(focused.name)) ? 'present' : undefined} />
           <div>
             <p className="rp-card-role">{focused.story_role || (focused.is_player ? 'Player character' : 'Character')}</p>
-            <p className="rp-card-presence">{presence(focused, scene.present)}</p>
+            <p className="rp-card-presence">{presence(focused, scene)}</p>
             {!focused.portrait_id && onPortrait && <button type="button" className="xp-link" onClick={() => onPortrait(focused.id)}>Create portrait</button>}
           </div>
         </div>
@@ -271,7 +275,7 @@ function EncounterDesk({ adventureId, story, disabled, error, onCharacters, onJu
             <ul className="roleplay-roster">{characters.map((c) => <li key={c.id}>
               <div className="roleplay-profile">
                 <Portrait key={c.portrait_id ?? ''} character={c} />
-                <div><h5>{c.name || 'Unnamed character'}</h5><p className="adaptive-note">{c.is_player ? 'Player character' : present.has(nameKey(c.name)) ? 'In the tracked scene' : 'Presence not established here'}</p></div>
+                <div><h5>{c.name || 'Unnamed character'}</h5><p className="adaptive-note">{c.is_player ? 'Player character' : present.has(nameKey(c.name)) ? 'In the tracked scene' : state?.whereabouts?.[c.name] ? 'Away from the scene' : 'Presence not established here'}</p></div>
               </div>
               {c.description && <p className="roleplay-description">{c.description}</p>}
               {!c.is_player && cueFor(c) && <button className="btn" type="button" disabled={disabled} aria-pressed={target?.id === c.id} onClick={() => onSelect(c.id)}>Address {c.name}</button>}

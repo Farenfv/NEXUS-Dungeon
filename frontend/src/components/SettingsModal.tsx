@@ -16,12 +16,13 @@ const SETTINGS_SECTIONS: { id: string; icon: IconName; hint: string }[] = [
   { id: 'Models', icon: 'cpu', hint: 'Installed story models' },
   { id: 'Images', icon: 'image', hint: 'ComfyUI illustrations' },
   { id: 'Voice', icon: 'mic', hint: 'Offline narration voice' },
+  ...('nexusDesktopPhoneLink' in window ? [{ id: 'Mobile', icon: 'phone' as const, hint: 'Play over your home Wi-Fi' }] : []),
   { id: 'Content', icon: 'shield', hint: 'Content availability' },
   { id: 'Discover', icon: 'globe', hint: 'Online libraries (opt-in)' },
   { id: 'Backups', icon: 'archive', hint: 'Automatic and manual backups' },
   { id: 'About', icon: 'info', hint: 'Version, build and diagnostics' },
 ]
-const SAVE_FREE = new Set(['Reading', 'Voice', 'About'])
+const SAVE_FREE = new Set(['Reading', 'Voice', 'Mobile', 'About'])
 const CONTEXT_CHOICES = [8192, 16384, 32768, 65536, 122880, 131072, 163840, 196608, 262144]
 
 type BuildInfo = { version: string | null; build_id: string | null; source_revision: string | null; source_digest: string | null; built_at: string | null; channel: string | null }
@@ -215,11 +216,13 @@ export default function SettingsModal({ onClose, reading, onReadingChange, initi
     void load().finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [load])
+  const needsModels = tab === 'Story' || tab === 'Models' || tab === 'About'
   useEffect(() => {
+    if (!needsModels) return
     let active = true
     api.models().then((m) => { if (active) { setModelList(m); setModelError(null) } }).catch((e) => { if (active) setModelError((e as Error).message) })
     return () => { active = false }
-  }, [modelTick])
+  }, [modelTick, needsModels])
 
   useEffect(() => {
     if (tab !== 'Images') return
@@ -306,6 +309,18 @@ export default function SettingsModal({ onClose, reading, onReadingChange, initi
         <div className="settings-panel">
           {tab === 'Reading' && <ReadingSettings reading={reading} onChange={onReadingChange} />}
           {tab === 'Voice' && <VoiceSettings />}
+          {tab === 'Mobile' && <section className="settings-section">
+            <SectionHeader title="Connect to mobile">Play on your phone while this PC runs the narrator. Both devices need to be on the same trusted home network.</SectionHeader>
+            <div className="mobile-pairing">
+              <Icon name="phone" size={28} />
+              <div>
+                <strong>Pair over Wi-Fi</strong>
+                <p>Open Phone Link here. In the NEXUS app on your phone, choose <b>Play from PC</b> and enter the PC address and pairing code shown in the window.</p>
+                <a className="btn-primary" href="/__nexus_connect_mobile">Connect to mobile</a>
+              </div>
+            </div>
+            <p className="nx-help">Keep the reader and Phone Link open while playing. The code gives access to your reader. Keep it private and close Phone Link to disconnect.</p>
+          </section>}
           {tab === 'About' && <AboutSettings models={modelList} settings={settings} />}
           {!draft && needsDraft && <div className="settings-section"><div className="nx-alert" data-tone={loading ? 'info' : 'warning'} role="status"><Icon name={loading ? 'clock' : 'alert'} size={18} /><div className="nx-alert-body nx-form-intro">{loading ? 'Loading app settings…' : 'App settings are unavailable. Check that NEXUS is running on this PC. Reading preferences are still available.'}</div></div></div>}
           {draft && <>
