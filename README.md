@@ -18,7 +18,7 @@ Say what you do, and a local AI narrator tells you what happens next. Go back an
 
 ![Gameplay showing two answers and a switch back to the first branch. Waiting times shortened.](assets/crossing-demo.gif)
 
-[Watch 45 seconds of gameplay](assets/the-last-crossing.mp4) · [Download the playable adventure](https://raw.githubusercontent.com/Farenfv/NEXUS-Dungeon/main/assets/the-last-crossing.nexus.zip) · [Read the transcript](assets/the-last-crossing.txt)
+[Watch 45 seconds of gameplay](https://farenfv.github.io/NEXUS-Dungeon/#watch) · [Download the playable adventure](https://farenfv.github.io/NEXUS-Dungeon/media/The%20Last%20Crossing.nexus.zip) · [Read the transcript](assets/the-last-crossing.txt)
 
 Use **Import adventure** with the sample ZIP. Try a different move and keep both versions. The demo uses RPBizkit v2 26B locally, with waiting times shortened. The sample includes its own illustration and earlier versions of the two branches. For adults aged 18 and up.
 
@@ -75,7 +75,7 @@ Story quality and speed depend on your model and PC. In long stories, the first 
 
 ## Help shape it
 
-Did you get to your first reply? Tell us which step slowed you down. One sentence helps. Please keep private stories and logs off GitHub.
+Did you get to your first reply? [Tell us which step slowed you down](https://github.com/Farenfv/NEXUS-Dungeon/discussions/23). One sentence helps. Please keep private stories and logs off GitHub.
 
 If you want to find NEXUS again, **star this repository**. If you’re ready to build, pick [one starter task](https://github.com/Farenfv/NEXUS-Dungeon/labels/good%20first%20issue).
 
