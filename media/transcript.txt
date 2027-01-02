@@ -1,0 +1,42 @@
+NEXUS DUNGEON   /   THE LAST CROSSING
+45 seconds · Gameplay recorded in Beta 9. Waiting times shortened.
+The two recordings use the same opening and actions. The narrator generated different responses in each one.
+
+00–03   The player opens Voice and chooses Replay passage.
+03–10   Elder Storyteller reads the opening aloud.
+“One coin to cross,” the ferryman says.
+All you have is a letter addressed to him.
+You buried him yesterday.
+
+10–13   You burn the letter.
+
+LANDSCAPE
+
+13–19   The paper curls into black ash in your palm. The ferryman stares at your empty hands, his dead eyes widening.
+
+"That's the only thing I have left of you," he whispers.
+
+20–26   Undo. You hand him the letter.
+
+26–34   You slide the paper into his pale, mud-caked hand.
+
+He stares at the ink, then lets out a wet, bubbling laugh.
+
+"I recognize this handwriting," he whispers. "You wrote this while I was still breathing."
+
+VERTICAL
+
+13–19   The paper curls into black ash between your fingers. From the dark water, a wet hand grips the ferry's edge.
+
+"The dead don't need letters," he rasps.
+
+20–26   Undo. You hand him the letter.
+
+26–34   He takes the parchment with gray fingers, reading the ink by moonlight. "I recognize this handwriting," he rasps, "yet I never wrote it."
+
+BOTH CUTS
+
+34–40   The player chooses Illustrate. The reader renders a scene of the ferryman with the letter. The player opens it.
+40–45   NEXUS Dungeon. Free local AI adventures / Windows 11. refmking.itch.io/nexus-dungeon. Beta 9 gameplay. Waiting times shortened.
+
+The narrator reads the opening and the quoted lines of dialogue. Other actions and descriptions appear as story text. Music generated with Gemini. Both versions were recorded on a PC.

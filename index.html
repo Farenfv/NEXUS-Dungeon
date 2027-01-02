@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS Dungeon · Local AI text adventures for Windows</title>
+<meta name="description" content="Write a move, read your local narrator’s reply, and rewind without losing either path. Try a two-branch scene or download the free, open-source game for Windows 11.">
+<link rel="icon" href="media/icon.png"><style>
+*{box-sizing:border-box}html{color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:26px}body{margin:0;background:#0a0d20;color:#fdf1d9;font:17px/1.55 'Segoe UI',sans-serif;--gold:#ffb35c;--mist:#c4c6db;--line:#363750;--amber:#ffce91}
+h1,h2,h3,p{margin:0}a{color:var(--amber);text-underline-offset:4px}a:hover{color:white}button,a{touch-action:manipulation}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:5px}
+.wrap{width:min(1280px,88%);margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:28px 0;position:relative;z-index:1;border-bottom:1px solid var(--line)}
+.brand{font:normal 20px Georgia,serif;letter-spacing:.1em;color:#fff0cf;text-decoration:none;white-space:nowrap}b,gold{color:var(--gold)}nav{display:flex;gap:30px;align-items:center}nav a{font-size:15px;color:#f0eaf0;text-decoration:none}
+#intro{background:linear-gradient(180deg,#111429,#111429 86%,#0a0d20)}.hero{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:2%;padding:54px 0 75px}.hero img{width:100%;display:block;mix-blend-mode:lighten;mask-image:radial-gradient(ellipse 59% 57% at center,black 84%,transparent 100%)}.eyebrow{font-weight:700;text-transform:uppercase;letter-spacing:.17em;font-size:12px;color:var(--gold);margin-bottom:20px}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;text-wrap:balance;line-height:1.06;letter-spacing:-.04em}h1{font-size:clamp(48px,5.2vw,87px)}h2{font-size:clamp(38px,4vw,60px)}h3{font-size:31px}em{color:var(--amber);font-weight:400}.lede{color:var(--mist);font-size:clamp(17px,1.35vw,21px);max-width:34em;margin-top:24px}.actions{margin:26px 0 16px;display:flex;flex-wrap:wrap;gap:12px}.btn{font-size:16px;line-height:1.32;font-weight:600;display:inline-flex;align-items:center;gap:10px;padding:15px 22px;border-radius:5px;border:1px solid #545677;color:#fff1d4;text-decoration:none;background:#151831}
+.btn:not(.primary):hover{background:#272943}.btn.primary{color:#241928;background:var(--gold);border-color:var(--gold)}.btn.primary:hover{background:#ffd59d}.fine,figcaption,footer{color:#b6b8d1;font-size:14px}.fine a{color:inherit}
+section{padding:84px 0;border-top:1px solid var(--line)}
+.split{display:grid;grid-template-columns:1fr 1.13fr;align-items:center;gap:7%}.copy p:not(.eyebrow){margin-top:18px;color:var(--mist)}
+.story{background:linear-gradient(142deg,#191b36,#101328);padding:clamp(23px,3.1vw,47px);border:1px solid #454767;border-radius:10px;box-shadow:0 26px 65px #03051570}
+.story .text{font:clamp(20px,1.65vw,27px)/1.58 Georgia,serif}.text p+p{margin-top:14px}.story .actions{margin-bottom:0}.story .btn{flex:auto;justify-content:center}.story .btn[aria-pressed=true]{color:#ffcf90;border-color:var(--gold);background:#372838}.scene{font-size:14px;color:var(--mist);display:flex;justify-content:space-between;gap:12px;margin-bottom:26px}.scene span{letter-spacing:.14em;font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase}.story [role=status]:not(:empty){margin-top:26px;padding-top:22px;border-top:1px solid #50506c;font:20px/1.55 Georgia,serif;white-space:pre-line}
+#watch video{display:block;width:100%;margin-top:30px;border:1px solid #464962;background:#080a18;aspect-ratio:16/9}.under{display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap;margin-top:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0 18px}.tabs button{padding:9px 16px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--mist);font-size:16px}.tabs button[aria-pressed=true],.tabs button:hover{color:var(--amber);border-color:#65627b;background:#191b34}
+figure{margin:0}figure img{width:100%;display:block;border:1px solid var(--line)}figcaption{margin-top:14px;font-size:16px}
+ol{list-style:none;margin:0;padding:0;counter-reset:n}li{border-top:1px solid var(--line);position:relative;padding:20px 0 20px 55px;color:var(--mist);counter-increment:n}li:before{content:counter(n,decimal-leading-zero);font:italic 23px Georgia;color:var(--gold);position:absolute;left:0;top:22px}strong{color:#fff1dc;font-weight:600}.closer{text-align:center;max-width:895px;margin:auto}.closer .actions{justify-content:center}.closer .lede{margin:24px auto}footer{border-top:1px solid var(--line);padding:32px 0 55px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:930px){.wrap{width:90%}nav{gap:18px}.split,.hero{grid-template-columns:1fr;gap:34px}.hero{padding:16px 0 48px}.hero img{grid-row:1;width:min(400px,79%);margin:auto}.hero h1{font-size:clamp(44px,8.3vw,65px)}header{padding:19px 0}.brand{font-size:16px}section{padding:48px 0}.story .text{font-size:22px}nav a:nth-child(2),nav a:nth-child(3){display:none}.hero .eyebrow{margin-bottom:12px}}@media(max-width:490px){nav a:first-child{display:none}.hero{gap:20px}.btn{font-size:15px;padding:14px}.actions .btn{justify-content:center;width:100%}.tabs{gap:3px}.tabs button{font-size:14px;padding:8px 10px}.eyebrow{font-size:11px}.story .text{font-size:20px}.brand{font-size:15px}.hero img{width:70%}.hero h1{font-size:42px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head>
+<body><div id="intro"><div class="wrap"><header><a href="#intro" class="brand">NEXUS <b>✦</b> DUNGEON</a><nav><a href="#try">Try a scene</a><a href="#watch">Trailer</a><a href="#setup">Setup</a><a href="https://github.com/Farenfv/NEXUS-Dungeon">GitHub ↗</a></nav></header>
+<div class="hero"><div><p class="eyebrow">Windows 11 &nbsp; / &nbsp; Free &amp; open source</p><h1>You buried the<br>ferryman yesterday.<br><em>He’s back.</em></h1>
+<p class="lede">Type what you do next. An AI narrator on your PC writes back. Change your mind? Rewind the scene and keep both versions of the story.</p>
+<div class="actions"><a class="btn primary" href="https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.9">Get Beta 9 for Windows ↓</a><a class="btn" href="#try">Try the story</a></div>
+<p class="fine">18+ &nbsp; · &nbsp; 78 MB installer plus a <a href="#setup">separate model download</a>.</p></div><img src="media/icon.png" alt="A ferryman raises his lantern under a pale moon beyond a stone arch."></div></div></div>
+<main class="wrap"><section id="try" class="split"><div class="copy"><p class="eyebrow">01 &nbsp; / &nbsp; The Last Crossing</p><h2>What do you do<br>with the letter?</h2>
+<p>Try both choices here. These are two recorded replies from the same local narrator. In the game, you can type anything you like.</p>
+<p><a href="media/The%20Last%20Crossing.nexus.zip" download>Download the playable adventure ↓</a></p><p class="fine">Open <strong>Import adventure</strong> in NEXUS and choose the ZIP. Start at the riverbank with your own narrator.</p></div>
+<div class="story"><div class="scene"><span>West landing</span> Midnight</div><div class="text"><p>“One coin to cross,” the ferryman says.</p><p>All you have is a letter addressed to him.</p><p>You buried him yesterday.</p></div>
+<div class="actions"><button class="btn" data-route="a" aria-pressed="false">Hand it over</button><button class="btn" data-route="b" aria-pressed="false">Hold it to the flame</button></div><div role="status" id="passage"></div></div></section>
+<section id="watch"><p class="eyebrow">02 &nbsp; / &nbsp; Gameplay</p><h2>One letter. Two crossings.</h2><video controls playsinline preload="none" poster="media/masthead.png" src="media/trailer.mp4" aria-label="NEXUS Dungeon gameplay. Offline narration, story text and music."></video>
+<div class="under fine"><span>45 seconds of Beta 9 with RPBizkit 26B. Waiting time shortened.</span><a href="media/transcript.txt">Read the trailer transcript</a></div></section>
+<section><p class="eyebrow">03 &nbsp; / &nbsp; Inside the game</p><h2>Keep track of a world you made.</h2>
+<div class="tabs" aria-label="Game screenshots"><button aria-pressed="true" data-feature="branches">Branches</button><button aria-pressed="false" data-feature="roleplay">Roleplay</button><button aria-pressed="false" data-feature="memory">Memory</button><button aria-pressed="false" data-feature="gallery">Illustrations</button><button aria-pressed="false" data-feature="models">Models</button></div>
+<figure><img id="shot" src="media/branches.png" alt="The Last Crossing open in the reader with the first of two versions selected." loading="lazy"><figcaption aria-live="polite">Use the arrows on your action to revisit a different version of the same moment.</figcaption></figure></section>
+<section id="setup" class="split"><div class="copy"><p class="eyebrow">04 &nbsp; / &nbsp; First session</p><h2>Bring your own model or let NEXUS help.</h2><p>Play offline after setup. No NEXUS account, subscription or built-in telemetry. A dedicated GPU helps. CPU-only narration can be slower, especially on long stories.</p><p>For adults aged 18 and up. Generated text can include adult content. NEXUS adds no built-in story filters. Individual models can still refuse prompts or miss details.</p>
+<p><a href="https://github.com/Farenfv/NEXUS-Dungeon/blob/main/docs/HARDWARE.md">Hardware and downloads</a> &nbsp; · &nbsp; <a href="https://github.com/Farenfv/NEXUS-Dungeon/blob/main/docs/PRIVACY.md">Privacy</a></p></div>
+<ol><li><strong>Get the installer.</strong> Download NEXUS-Dungeon-Setup.exe from the <a href="https://github.com/Farenfv/NEXUS-Dungeon/releases/tag/v1.1.3-beta.9">Beta 9 release</a>. Windows 11, 64-bit. The installer is unsigned. Check the published SHA-256 before running it.</li>
+<li><strong>Choose Set up AI.</strong> Review the suggested narrator, then choose Install &amp; optimize. Starter models are roughly 0.4–4.7 GB. Larger ones can reach 17.6 GB. Ollama adds about 1.6 GB if needed.</li>
+<li><strong>Press Play.</strong> Start fresh or import a story. The first reply can take longer while the model loads. In Models you can adjust the 120K default context to suit your PC.</li></ol></section>
+<section class="closer"><p class="eyebrow">05 &nbsp; / &nbsp; Community</p><h2>Did you get across the river?</h2><p class="lede">Tell us where you got stuck or which model you tried. You can leave your story private. If you’d like to help build NEXUS, start with a small issue or contribute an original scene.</p><div class="actions">
+<a class="btn primary" href="https://github.com/Farenfv/NEXUS-Dungeon/discussions/13">Share your experience ↗</a><a class="btn" href="https://github.com/Farenfv/NEXUS-Dungeon/labels/good%20first%20issue">First contributions</a><a class="btn" href="https://github.com/Farenfv/NEXUS-Dungeon">☆ Star on GitHub</a></div></section>
+<footer><span>NEXUS Dungeon &nbsp; · &nbsp; Windows Beta 9 &nbsp; · &nbsp; AGPL-3.0 app</span><a href="https://refmking.itch.io/nexus-dungeon">Find NEXUS on itch.io ↗</a></footer></main>
+<script>
+const story={"a":"The ferryman snatches the envelope with fingers stained by river silt. He reads the faded ink, then looks past you toward the mud-slicked earth of the graveyard. \n\n\"Then I'll take it for a passenger,\" he murmurs, extending a calloused hand.","b":"The paper curls into black ash before it reaches his lantern. He peers at the burnt scraps, then stares at your hands, stained with grave dirt.\n\n\"The dead don't take notes,\" he rasps.\n\nHe reaches out, grasping your wrist."};
+const captions={
+branches:['The reader with one of two versions selected.','Use the arrows on your action to revisit a different version of the same moment.'],
+roleplay:['Orin Vale is present in the cast. Edda’s presence is unknown.','Choose who you speak to. Cast details come from the current branch and can be corrected.'],
+memory:['A bookmarked line about the ferryman in the branch memory panel.','Remember a line, search earlier passages and check the next turn’s context. A bookmark helps retrieval but recall is never perfect.'],
+gallery:['An illustration in the gallery and below the original opening.','An illustration imported with this adventure. To generate new pictures locally, set up optional ComfyUI separately.'],
+models:['The model library with install buttons and the current context size.','Review download sizes, install a narrator or adjust context. The trained maximum and a comfortable setting for your PC can differ.']
+};
+for(const key of ['route','feature']){
+ const all=document.querySelectorAll('[data-'+key+']');
+ all.forEach(button=>button.onclick=()=>{
+  all.forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
+  const value=button.dataset[key];
+  if(key==='route'){document.getElementById('passage').textContent=story[value];return}
+  const img=document.getElementById('shot');img.src='media/'+value+'.png';img.alt=captions[value][0];document.querySelector('figcaption').textContent=captions[value][1]
+ })
+}
+</script></body></html>
+
