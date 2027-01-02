@@ -5,7 +5,7 @@ const S = {
   state: null, view: 'home', models: null, images: null, storage: null, diag: null,
   sig: '', lastOp: null, modalOpen: false, pollTimer: 0, err: null,
 };
-const VIEWS = ['home', 'components', 'downloads', 'models', 'storage', 'repair', 'settings', 'diagnostics'];
+const VIEWS = ['home', 'components', 'downloads', 'models', 'storage', 'repair', 'settings', 'diagnostics', 'feedback'];
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const attr = (v) => esc(v);
@@ -507,14 +507,79 @@ function viewDiagnostics() {
     <button class="btn" type="button" data-act="diag_refresh">Refresh</button></div>${body}`;
 }
 
-const RENDER = { home: viewHome, components: viewComponents, downloads: viewDownloads, models: viewModels,
+// Optional local preview. No story access, stored reports, or background metrics.
+const report = { hardware: true, narrator: '', seconds: '' };
+
+function reportText() {
+  const hw = S.state.hardware;
+  const lines = ['NEXUS Dungeon · ' + (S.state.build.version || 'Development build')];
+  if (report.hardware && hw?.detected) {
+    if (hw.cpu_arch) lines.push('CPU: ' + hw.cpu_arch + (hw.cpu_logical ? ' · ' + hw.cpu_logical + ' logical cores' : ''));
+    if (hw.gpu) lines.push('GPU: ' + hw.gpu + (hw.vram_bytes ? ' · ' + fmtGiB(hw.vram_bytes) + ' VRAM' : ''));
+    if (hw.ram_bytes) lines.push('RAM: ' + fmtGiB(hw.ram_bytes));
+  }
+  const row = S.models?.rows?.find(r => r.installed && r.id === report.narrator);
+  if (row) {
+    lines.push('Narrator: ' + row.label);
+    if (row.context) lines.push('Model context setting: ' + fmtNum(row.context) + ' tokens');
+  }
+  if (Number.isFinite(Number(report.seconds)) && Number(report.seconds) > 0)
+    lines.push('Approximate reply time (player estimate): ' + Number(report.seconds) + ' s');
+  return lines.join('\n');
+}
+
+function viewFeedback() {
+  const projectLink = S.state.updates.url.replace(/\/releases\/?$/, '');
+  const link = (suffix, text, primary = '') =>
+    `<a class="btn ${primary}" href="${attr(projectLink + suffix)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+  const rows = S.models?.rows?.filter(r => r.installed) || [];
+  return `<div class="view-head"><div><div class="eyebrow">Community</div><h1>Help improve NEXUS</h1>
+    <p>What did you try, and what happened? One example helps. Keep your story private.</p></div></div>
+    <div class="grid-2">
+      <section class="card"><h3>Tell us about a problem</h3>
+        <p class="detail">Include what you expected and the steps that led to the issue. Leave out logs and personal details.</p>
+        <div class="actions">${link('/issues/new?template=bug-report.yml', 'Report a bug', 'primary')}
+          ${link('/issues/new?template=feature-request.yml', 'Suggest a feature')}</div></section>
+      <section class="card"><h3>Meet other players</h3>
+        <p class="detail">Compare model speeds, ask for help or star the project on GitHub. Each link opens in your browser.</p>
+        <div class="actions">${link('/discussions/13', 'Share your experience', 'primary')}
+          ${link('/discussions', 'Join discussions')}${link('', 'Star on GitHub')}</div></section>
+    </div>
+    <h2 class="section">Optional setup report</h2>
+    <section class="card"><p class="detail">Review the text here. Nothing is sent. Copy and paste it only if you want to share it.</p>
+      <div class="grid-2 feedback-grid">
+        <div>
+          <label><input type="checkbox" id="report-hw"${report.hardware ? ' checked' : ''}> Include PC hardware</label>
+          <div class="field"><label for="report-model">Narrator used</label>
+            <select class="input" id="report-model"><option value="">Leave out the model</option>
+              ${rows.map(r => `<option value="${attr(r.id)}"${r.id === report.narrator ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}
+            </select>${S.models?.error ? '<small>Installed narrators could not be listed.</small>' : ''}</div>
+          <div class="field"><label for="report-seconds">Rough time for one reply in seconds</label>
+            <input class="input" type="number" id="report-seconds" min="0" step="any" placeholder="Optional" value="${attr(report.seconds)}"></div>
+        </div>
+        <div><pre class="tech-pre" id="report-preview">${esc(reportText())}</pre>
+          <div class="actions"><button type="button" class="btn primary" data-act="copy_report">Copy report</button></div>
+        </div>
+      </div></section>`;
+}
+
+document.addEventListener('input', (ev) => {
+  const el = ev.target;
+  if (el.id === 'report-hw') report.hardware = el.checked;
+  else if (el.id === 'report-model') report.narrator = el.value;
+  else if (el.id === 'report-seconds') report.seconds = el.value;
+  else return;
+  $('#report-preview').textContent = reportText();
+});
+
+const RENDER = { feedback: viewFeedback, home: viewHome, components: viewComponents, downloads: viewDownloads, models: viewModels,
   storage: viewStorage, repair: viewRepair, settings: viewSettings, diagnostics: viewDiagnostics };
 
 // ----- render loop --------------------------------------------------------------
 function render(force = false) {
   const st = S.state;
   if (!st) return;
-  const extra = { models: S.models, images: S.images, storage: S.storage, diagnostics: S.diag }[S.view];
+  const extra = { models: S.models, images: S.images, storage: S.storage, diagnostics: S.diag, feedback: S.models }[S.view];
   const sig = JSON.stringify([S.view, st, S.view === 'models' ? [S.models, S.images] : extra]);
   if (!force && sig === S.sig) return;
   const view = $('#view');
@@ -565,6 +630,7 @@ async function checkCatalog(params = {}) {
 async function loadViewData(view = S.view) {
   const load = async (path, key) => { try { S[key] = await get(path); } catch (e) { S[key] = { error: e.message }; } };
   if (view === 'models') await Promise.all([load('/api/models', 'models'), load('/api/images', 'images')]);
+  if (view === 'feedback') await load('/api/models', 'models');
   if (view === 'storage') await load('/api/storage', 'storage');
   if (view === 'diagnostics') await load('/api/diagnostics', 'diag');
 }
@@ -627,6 +693,13 @@ async function copyText(text) {
 }
 
 const HANDLERS = {
+  async copy_report() {
+    // Copy exactly what is visible, even if the background poll just finished.
+    const text = $('#report-preview').textContent;
+    let ok = false;
+    try { ok = await copyText(text); } catch { /* manual copy remains available */ }
+    toast(ok ? 'Report copied. Nothing was sent.' : 'Select the report text and copy it manually.', ok ? 'good' : 'warn');
+  },
   async play() {
     const st = S.state;
     const rec = st.starter.choices.find((c) => c.label === st.starter.selected);
