@@ -7,7 +7,6 @@ Windows build **1.1.3.13** fixes multipart AI Dungeon imports and improves memor
 - **Complete imports.** The importer reads numbered adventure files in order, including when you add the story cards JSON after a large ZIP. If an earlier import stopped after part one, import the original ZIP and cards again as a separate adventure. Keep the existing save for turns you played after that import.
 - **Play while memory catches up.** NEXUS tracks the current scene first. Older chapters are processed in batches that can resume after you take a turn. The Memory panel distinguishes saved passages from the text in the next prompt. Older details may still be missed while the first pass is running.
 - **Character Roleplay.** The cast distinguishes people in the scene, people who have left, and people whose location is unknown. Tracking uses recent narration and character names on the current branch.
-- **Connect to mobile.** In the Windows reader, open **Settings → Mobile → Connect to mobile**. If you already have the NEXUS Android app, choose **Play from PC** on the same trusted home network. Keep the pairing code private. This download includes the Windows side of Phone Link.
 - The default context remains **120K (122,880 tokens)**. You can still adjust it in Models.
 
 Close NEXUS and run Setup over your existing installation. The Windows installer is unsigned. Compare its SHA-256 with the attached checksum before running it.
