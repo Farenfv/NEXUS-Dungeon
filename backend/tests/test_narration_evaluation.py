@@ -129,10 +129,36 @@ def test_mock_transport_records_raw_metadata_errors_and_each_case(tmp_path):
     assert "keep_alive" not in payload
 
 
-@pytest.mark.parametrize("total_limited", [False, True])
-def test_deadlines_keep_partial_output_close_stream_and_skip_rest(tmp_path, total_limited):
+@pytest.mark.parametrize("limit", ["request", "total", "early_total"])
+def test_deadlines_keep_partial_output_close_stream_and_skip_rest(tmp_path, limit, monkeypatch):
     ev = evaluator()
-    stream = Frames([{"message": {"content": "Mara waits by the door"}}], stall=True)
+    total_limited = limit != "request"
+    # Leave room for Windows filesystem work before the first frame. Exercise
+    # a real asyncio cancellation, including a timer waking before the clock
+    # reaches the deadline. The other two cases run on their normal timers.
+    timers = []
+    real_timeout = asyncio.timeout
+
+    def record_timeout(delay):
+        timer = real_timeout(delay)
+        timers.append((delay, timer))
+        return timer
+
+    class StalledStream(Frames):
+        async def __aiter__(self):
+            async for frame in super().__aiter__():
+                yield frame
+            delay, timer = timers[-1]
+            assert 0 < delay <= 10
+            timer.reschedule(asyncio.get_running_loop().time())
+            await asyncio.Event().wait()
+
+    frames = [{"message": {"content": "Mara waits by the door"}}]
+    if limit == "early_total":
+        monkeypatch.setattr(asyncio, "timeout", record_timeout)
+        stream = StalledStream(frames)
+    else:
+        stream = Frames(frames, stall=True)
     output = tmp_path / "partial.json"
     chats = []
 
@@ -143,8 +169,8 @@ def test_deadlines_keep_partial_output_close_stream_and_skip_rest(tmp_path, tota
         return httpx.Response(200, stream=stream)
 
     report = asyncio.run(ev.run_evaluation(ev.build_cases()[:3], model="ready", output=output,
-                         request_seconds=.3 if total_limited else .03,
-                         total_seconds=.03 if total_limited else 1,
+                         request_seconds=20 if total_limited else .1,
+                         total_seconds=1 if limit == "total" else 10,
                          transport=httpx.MockTransport(handler)))
     assert report["status"] == ("deadline_exceeded" if total_limited else "request_timeout")
     assert [r["status"] for r in report["cases"]] == ["timeout", "skipped", "skipped"]
@@ -152,7 +178,7 @@ def test_deadlines_keep_partial_output_close_stream_and_skip_rest(tmp_path, tota
     assert report["cases"][0]["mechanical_flags"]["missing_terminal_frame"] is True
     assert report["cases"][0]["provider_finish_reason"] is None
     assert report["cases"][0]["output_tokens"] is None
-    assert report["elapsed_seconds"] < .7
+    assert report["elapsed_seconds"] < 5
     assert len(chats) == 1
     assert stream.closed
     assert json.loads(output.read_text()) == report

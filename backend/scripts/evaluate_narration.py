@@ -242,8 +242,10 @@ async def run_evaluation(cases, *, model, output, url="http://127.0.0.1:11434",
                     payload["options"]["num_batch"] = batch_tokens
                 if thinking is not None:
                     payload["think"] = thinking
+                budget = remaining()
+                timer = asyncio.timeout(min(request_seconds, budget))
                 try:
-                    async with asyncio.timeout(min(request_seconds, remaining())):
+                    async with timer:
                         report["generation_executed"] = True
                         async with client.stream("POST", url + "/api/chat", json=payload) as response:
                             response.raise_for_status()
@@ -273,7 +275,10 @@ async def run_evaluation(cases, *, model, output, url="http://127.0.0.1:11434",
                     row["status"] = "completed"
                 except (TimeoutError, httpx.TimeoutException) as exc:
                     row.update(status="timeout", error=f"{type(exc).__name__}: request or total deadline reached")
-                    report["status"] = "deadline_exceeded" if not remaining() else "request_timeout"
+                    # An event-loop timer may fire a clock tick early on Windows.
+                    # Classify its own cancellation by the budget that armed it.
+                    total_expired = budget <= request_seconds if timer.expired() else not remaining()
+                    report["status"] = "deadline_exceeded" if total_expired else "request_timeout"
                     # A disconnected provider may still be working. Do not pile
                     # another generation onto it after an uncertain timeout.
                     break
